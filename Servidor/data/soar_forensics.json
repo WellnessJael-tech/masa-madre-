@@ -1,0 +1,20 @@
+[
+  {
+    "id": "INC-9001",
+    "timestamp": "2026-11-26T17:19:30.888Z",
+    "source": "Nodo-WISP-Norte (192.168.10.44)",
+    "vector": "Ejecución de comando no auditado en interfaz SSH",
+    "lawReference": "Ley 53-07 • NIST SP 800-61",
+    "status": "AISLADO_EN_RED",
+    "automatedActions": [
+      "Puerto aislado en VLAN de cuarentena",
+      "Sesión SSH revocada y hash forense capturado"
+    ],
+    "pendingOptions": [
+      "DEPURAR_Y_RECERTIFICAR",
+      "CONFIRMAR_MANTENIMIENTO_2FA",
+      "BLOQUEAR_MAC_PERMANENTE"
+    ],
+    "resolution": null
+  }
+]

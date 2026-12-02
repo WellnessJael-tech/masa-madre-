@@ -1,0 +1,542 @@
+[
+  {
+    "id": "QRY-1796164673589",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 8,
+    "timestamp": "2026-12-01T22:37:53.589Z"
+  },
+  {
+    "id": "QRY-1796164673584",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 7,
+    "timestamp": "2026-12-01T22:37:53.584Z"
+  },
+  {
+    "id": "QRY-1796159980025",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T21:19:40.025Z"
+  },
+  {
+    "id": "QRY-1796159980023",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T21:19:40.023Z"
+  },
+  {
+    "id": "QRY-1796159975182",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 4,
+    "timestamp": "2026-12-01T21:19:35.182Z"
+  },
+  {
+    "id": "QRY-1796159975175",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T21:19:35.175Z"
+  },
+  {
+    "id": "QRY-1796159890185",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 4,
+    "timestamp": "2026-12-01T21:18:10.185Z"
+  },
+  {
+    "id": "QRY-1796159890177",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T21:18:10.177Z"
+  },
+  {
+    "id": "QRY-1796159034726",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 4,
+    "timestamp": "2026-12-01T21:03:54.726Z"
+  },
+  {
+    "id": "QRY-1796159034718",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T21:03:54.718Z"
+  },
+  {
+    "id": "QRY-1796155291089",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 6,
+    "timestamp": "2026-12-01T20:01:31.089Z"
+  },
+  {
+    "id": "QRY-1796155291085",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 4,
+    "timestamp": "2026-12-01T20:01:31.085Z"
+  },
+  {
+    "id": "QRY-1796151203119",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T18:53:23.119Z"
+  },
+  {
+    "id": "QRY-1796151203112",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma Core",
+    "status": "OK",
+    "executionMs": 5,
+    "timestamp": "2026-12-01T18:53:23.112Z"
+  },
+  {
+    "id": "QRY-1796146974978",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T17:42:54.978Z"
+  },
+  {
+    "id": "QRY-1796146974972",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T17:42:54.972Z"
+  },
+  {
+    "id": "QRY-1796146974199",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T17:42:54.199Z"
+  },
+  {
+    "id": "QRY-1796146974194",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T17:42:54.194Z"
+  },
+  {
+    "id": "QRY-1796146912559",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T17:41:52.559Z"
+  },
+  {
+    "id": "QRY-1796146912554",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T17:41:52.554Z"
+  },
+  {
+    "id": "QRY-1796146911872",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T17:41:51.872Z"
+  },
+  {
+    "id": "QRY-1796146911865",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T17:41:51.865Z"
+  },
+  {
+    "id": "QRY-1796146878366",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T17:41:18.366Z"
+  },
+  {
+    "id": "QRY-1796146878362",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T17:41:18.362Z"
+  },
+  {
+    "id": "QRY-1796145628177",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 6,
+    "timestamp": "2026-12-01T17:20:28.177Z"
+  },
+  {
+    "id": "QRY-1796145628174",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 5,
+    "timestamp": "2026-12-01T17:20:28.174Z"
+  },
+  {
+    "id": "QRY-1796143172926",
+    "query": "SELECT * FROM \"SentinelIncident\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 1,
+    "timestamp": "2026-12-01T16:39:32.926Z"
+  },
+  {
+    "id": "QRY-1796143161015",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 5,
+    "timestamp": "2026-12-01T16:39:21.015Z"
+  },
+  {
+    "id": "QRY-1796143161011",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T16:39:21.011Z"
+  },
+  {
+    "id": "QRY-1796143149793",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T16:39:09.793Z"
+  },
+  {
+    "id": "QRY-1796143149787",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T16:39:09.787Z"
+  },
+  {
+    "id": "QRY-1796142137204",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 4,
+    "timestamp": "2026-12-01T16:22:17.204Z"
+  },
+  {
+    "id": "QRY-1796142137197",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T16:22:17.197Z"
+  },
+  {
+    "id": "QRY-1796142132408",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T16:22:12.408Z"
+  },
+  {
+    "id": "QRY-1796142132404",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T16:22:12.404Z"
+  },
+  {
+    "id": "QRY-1796141941574",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T16:19:01.574Z"
+  },
+  {
+    "id": "QRY-1796141941570",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 1,
+    "timestamp": "2026-12-01T16:19:01.570Z"
+  },
+  {
+    "id": "QRY-1796141088334",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 4,
+    "timestamp": "2026-12-01T16:04:48.334Z"
+  },
+  {
+    "id": "QRY-1796141088331",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T16:04:48.331Z"
+  },
+  {
+    "id": "QRY-1796141087774",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T16:04:47.774Z"
+  },
+  {
+    "id": "QRY-1796141087771",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T16:04:47.771Z"
+  },
+  {
+    "id": "QRY-1796141084804",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T16:04:44.804Z"
+  },
+  {
+    "id": "QRY-1796141084802",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T16:04:44.802Z"
+  },
+  {
+    "id": "QRY-1796141050725",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 4,
+    "timestamp": "2026-12-01T16:04:10.725Z"
+  },
+  {
+    "id": "QRY-1796141050723",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T16:04:10.723Z"
+  },
+  {
+    "id": "QRY-1796141047080",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T16:04:07.080Z"
+  },
+  {
+    "id": "QRY-1796141047073",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T16:04:07.073Z"
+  },
+  {
+    "id": "QRY-1796141044250",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 0,
+    "timestamp": "2026-12-01T16:04:04.250Z"
+  },
+  {
+    "id": "QRY-1796140984992",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T16:03:04.992Z"
+  },
+  {
+    "id": "QRY-1796140984990",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 1,
+    "timestamp": "2026-12-01T16:03:04.990Z"
+  },
+  {
+    "id": "QRY-1796140934266",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 3,
+    "timestamp": "2026-12-01T16:02:14.266Z"
+  },
+  {
+    "id": "QRY-1796140934264",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T16:02:14.264Z"
+  },
+  {
+    "id": "QRY-1796140923630",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T16:02:03.630Z"
+  },
+  {
+    "id": "QRY-1796140923626",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T16:02:03.626Z"
+  },
+  {
+    "id": "QRY-1796140545877",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 1,
+    "timestamp": "2026-12-01T15:55:45.877Z"
+  },
+  {
+    "id": "QRY-1796140545874",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 1,
+    "timestamp": "2026-12-01T15:55:45.874Z"
+  },
+  {
+    "id": "QRY-1796140522104",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 1,
+    "timestamp": "2026-12-01T15:55:22.104Z"
+  },
+  {
+    "id": "QRY-1796140522101",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T15:55:22.101Z"
+  },
+  {
+    "id": "QRY-1796139557665",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T15:39:17.665Z"
+  },
+  {
+    "id": "QRY-1796139557664",
+    "query": "SELECT * FROM \"Client\" LIMIT 100;",
+    "database": "EMPRESA-CORE",
+    "engine": "SQLite / Prisma",
+    "status": "OK",
+    "executionMs": 2,
+    "timestamp": "2026-12-01T15:39:17.664Z"
+  }
+]

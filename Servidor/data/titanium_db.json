@@ -1,0 +1,113 @@
+{
+  "employees": [
+    {
+      "id": "EMP-001",
+      "name": "Wellington Pérez",
+      "role": "Administrador Principal / SOC Lead",
+      "department": "Ciberseguridad & Redes",
+      "rank": "Tier 4 • SuperAdmin",
+      "avatar": "WP",
+      "cedula": "001-1849302-4",
+      "passport": "RD8849201",
+      "email": "w.perez@telecom.do",
+      "phone": "+1 (809) 555-0192",
+      "portfolioValueDop": 600000,
+      "targetDop": 600000,
+      "achievedDop": 535000,
+      "completionPct": 96,
+      "visibleSalaryDop": 125000,
+      "realBudgetSalaryDop": 135416,
+      "accumulatedBonusDop": 15000,
+      "points": 980,
+      "autoPayEnabled": true,
+      "payDate": "2026-11-30",
+      "certifications": [
+        "CCNA Enterprise",
+        "ISO 27001 Lead Implementer"
+      ],
+      "history": []
+    },
+    {
+      "id": "EMP-831",
+      "name": "wellness jael Nuñez Lora",
+      "role": "Administra",
+      "department": "Comercial & Cuentas",
+      "avatar": "WJ",
+      "email": "wellnesslora.tech@gmail.com",
+      "phone": "8098047554",
+      "joinDate": "2026-11-14",
+      "status": "En Campo",
+      "securityClearance": "Nivel 1 (Básico)",
+      "targetDop": 400000,
+      "achievedDop": 0,
+      "sentinelSolved": 0,
+      "winRate": 100,
+      "baseSalaryDop": 50000,
+      "bonusDop": 0,
+      "deductionsDop": 0,
+      "paymentMethod": "Transferencia Banreservas",
+      "shift": "08:00 AM - 05:00 PM (L-V)",
+      "workType": "Presencial SOC",
+      "documents": []
+    }
+  ],
+  "projects": [],
+  "invoices": [
+    {
+      "id": "FAC-325776",
+      "createdAt": "2026-11-14T04:08:45.776Z",
+      "empId": "EMP-831",
+      "empName": "wellness jael Nuñez Lora",
+      "concept": "Nómina Mensual • Cumplimiento 80%",
+      "visibleSalaryDop": 50000,
+      "decemberReserveDop": 4165,
+      "netPaidDop": 47045,
+      "status": "PAGADO_Y_AUDITADO"
+    },
+    {
+      "id": "FAC-310907",
+      "createdAt": "2026-11-14T04:08:30.907Z",
+      "empId": "EMP-831",
+      "empName": "wellness jael Nuñez Lora",
+      "concept": "Nómina Mensual • Cumplimiento 80%",
+      "visibleSalaryDop": 50000,
+      "decemberReserveDop": 4165,
+      "netPaidDop": 47045,
+      "status": "PAGADO_Y_AUDITADO"
+    },
+    {
+      "id": "FAC-935096",
+      "createdAt": "2026-11-13T23:35:35.096Z",
+      "empId": "EMP-001",
+      "empName": "Wellington Pérez",
+      "concept": "Nómina Mensual • Cumplimiento 96%",
+      "decemberReserveDop": 0,
+      "netPaidDop": 0,
+      "status": "PAGADO_Y_AUDITADO"
+    }
+  ],
+  "soarIncidents": [
+    {
+      "id": "INC-9001",
+      "timestamp": "2026-11-13T23:10:07.755Z",
+      "source": "Nodo-WISP-Norte (192.168.10.44)",
+      "vector": "Ejecución de comando no auditado en interfaz SSH",
+      "lawReference": "Ley 53-07 • NIST SP 800-61",
+      "status": "RESUELTO",
+      "automatedActions": [
+        "Puerto aislado en VLAN de cuarentena",
+        "Sesión SSH revocada y hash forense capturado"
+      ],
+      "pendingOptions": [
+        "DEPURAR_Y_RECERTIFICAR",
+        "CONFIRMAR_MANTENIMIENTO_2FA",
+        "BLOQUEAR_MAC_PERMANENTE"
+      ],
+      "resolution": {
+        "actionChosen": "DEPURAR_Y_RECERTIFICAR",
+        "operatorNote": "Aprobado desde Consola Admin",
+        "resolvedAt": "2026-11-14T04:09:09.340Z"
+      }
+    }
+  ]
+}

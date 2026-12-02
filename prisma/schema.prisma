@@ -1,0 +1,112 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      String   @default("ADMIN") // ADMIN | SOC_OPERATOR | CLIENT_PORTAL
+  clientId  String?
+  createdAt DateTime @default(now())
+}
+
+model Client {
+  id          String   @id @default(cuid())
+  name        String
+  rnc         String
+  ncfType     String   @default("B01")
+  status      String   @default("EN_VALIDACION") // ACTIVO | EN_VALIDACION | SUSPENSION
+  monthlyFee  Float    @default(0)
+  services    String   // JSON string array
+  dbEngine    String   @default("PostgreSQL 16")
+  slaPct      Float    @default(99.9)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Employee {
+  id            String   @id @default(cuid())
+  name          String
+  role          String
+  department    String
+  baseSalaryDop Float
+  completionPct Int      @default(85)
+  status        String   @default("ACTIVO")
+  createdAt     DateTime @default(now())
+}
+
+model Invoice {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  clientName  String
+  rnc         String
+  ncfType     String
+  ncfNumber   String   @unique
+  concept     String
+  subtotalDop Float
+  itbisDop    Float
+  totalDop    Float
+  issueDate   String
+  dueDate     String
+  status      String   @default("PENDIENTE") // PAGADA | PENDIENTE | VENCIDA_COERA
+  createdAt   DateTime @default(now())
+}
+
+model Expense {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  vendor     String
+  category   String
+  ncfRef     String
+  amountDop  Float
+  deductible Boolean  @default(true)
+  dueDate    String
+  status     String   @default("PENDIENTE")
+  createdAt  DateTime @default(now())
+}
+
+model DbInstance {
+  id                String   @id @default(cuid())
+  code              String   @unique
+  client            String
+  engine            String
+  engineKey         String
+  host              String
+  healthPct         Float    @default(99.5)
+  encryptionDefault String   @default("AES-256-GCM")
+  createdAt         DateTime @default(now())
+}
+
+model BackupTicket {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  client    String
+  instance  String
+  type      String
+  schedule  String
+  priority  String   @default("Alta")
+  status    String   @default("PENDIENTE")
+  createdAt DateTime @default(now())
+}
+
+model SentinelIncident {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  date       String
+  client     String
+  type       String
+  engine     String
+  affected   String
+  reason     String
+  resolution String
+  status     String   @default("RESUELTO")
+  createdAt  DateTime @default(now())
+}

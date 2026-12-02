@@ -1,744 +1,956 @@
 // src/components/modules/EmpleadosEnterprise.jsx
-import React, { useState } from 'react';
-import { 
-  Trophy, 
-  Search, 
-  Plus, 
-  FileText, 
-  Upload, 
-  Download, 
-  CheckCircle2, 
-  ShieldAlert, 
-  ExternalLink,
-  Kanban,
-  ListFilter,
-  DollarSign,
-  User,
-  Clock,
-  MoreHorizontal,
-  ChevronRight,
-  X,
-  Mail,
-  Phone,
-  Calendar,
-  ShieldCheck,
-  AlertCircle,
-  UserPlus,
-  Edit3,
-  Trash2,
-  Lock,
-  Building,
-  CheckCircle,
-  Clock3
+import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Users, UserPlus, Award, Clock, Kanban, DollarSign,
+  TrendingUp, ShieldCheck, CheckCircle2, AlertTriangle,
+  Search, ChevronRight, X, Edit2, Trash2, FileText,
+  MessageSquare, Mail, ShieldAlert, Calendar as CalendarIcon, RotateCcw
 } from 'lucide-react';
-import { EmpleadoModal } from './EmpleadoModal';
+import { ProyectosCPMPanel } from './ProyectosCPMPanel';
+import { MiniWhatsappPanel, CorreoCrmPanel } from './ComunicacionEnterprise';
+import { FacturacionNominaPanel, ProtocolosAdministrativosPanel } from './FacturacionYProtocolos';
+import { CentroOperacionesYCarteras } from './CentroOperacionesYCarteras';
+import { AuditoriaYMotoresPanel } from './AuditoriaYMotores';
+import { TitaniumSelect } from '../ui/TitaniumSelect';
+import { useEwbStore } from '../../context/EwbStoreContext';
 
-// Datos Iniciales de Ejemplo
-const initialEmployees = [
-  { 
-    id: 'EMP-001', 
-    name: 'Wellington Pérez', 
-    role: 'Administrador Principal / SOC Lead', 
-    department: 'Ciberseguridad & Redes', 
-    avatar: 'WP', 
-    targetDop: 600000, 
-    achievedDop: 535000, 
-    sentinelSolved: 184, 
-    winRate: 92, 
-    status: 'Activo',
-    email: 'w.perez@telecom.do',
-    phone: '+1 (809) 555-0192',
-    joinDate: '2022-03-15',
-    securityClearance: 'Nivel 4 (SuperAdmin - Ley 53-07)',
-    baseSalaryDop: 125000,
+const INITIAL_EMPLOYEES = [
+  {
+    id: 'EMP-001',
+    name: 'Wellington Pérez',
+    role: 'Administrador Principal / SOC Lead',
+    department: 'Ciberseguridad & Redes',
+    email: 'wellington.perez@titanium.do',
+    phone: '+1 (809) 555-0194',
+    cedula: '001-1849201-4',
+    hireDate: '2022-03-15',
+    payDate: '2026-11-30',
+    paymentMethod: 'Banreservas',
+    baseSalaryDop: 135000,
     bonusDop: 15000,
-    deductionsDop: 0,
-    paymentMethod: 'Transferencia Banreservas',
-    shift: '08:00 AM - 05:00 PM (L-V)',
-    workType: 'Presencial SOC',
+    points: 980,
+    completionPct: 96,
+    portfolioDop: 535000,
+    activeCpmCode: 'PRJ-201',
+    status: 'ACTIVO',
+    workMode: 'Presencial / Campo',
+    shift: 'Lunes a Viernes 08:00 AM - 05:00 PM',
     documents: [
-      { id: 'DOC-101', name: 'Contrato_Laboral_Firmado.pdf', size: '2.4 MB', date: '2022-03-15', hash: 'a8f9c2...88e' },
-      { id: 'DOC-102', name: 'Certificacion_Sentinel_SOC.pdf', size: '1.8 MB', date: '2023-11-10', hash: 'e3b1a0...91f' }
+      { id: 'DOC-1', name: 'Contrato_Indefinido_SOC_2022.pdf', type: 'Contrato', date: '2022-03-15', size: '1.2 MB' },
+      { id: 'DOC-2', name: 'Certificacion_ISO27001_Auditor.pdf', type: 'Certificación', date: '2024-06-10', size: '3.4 MB' }
     ]
   },
-  { 
-    id: 'EMP-002', 
-    name: 'David Ulloa', 
-    role: 'Ingeniero de Infraestructura WISP', 
-    department: 'Operaciones de Red', 
-    avatar: 'DU', 
-    targetDop: 450000, 
-    achievedDop: 410000, 
-    sentinelSolved: 142, 
-    winRate: 88, 
-    status: 'Activo',
-    email: 'd.ulloa@telecom.do',
-    phone: '+1 (809) 555-0143',
-    joinDate: '2022-08-01',
-    securityClearance: 'Nivel 3 (SysAdmin)',
+  {
+    id: 'EMP-002',
+    name: 'David Ulloa',
+    role: 'Ingeniero de Infraestructura WISP',
+    department: 'Operaciones de Red',
+    email: 'david.ulloa@titanium.do',
+    phone: '+1 (809) 555-0248',
+    cedula: '402-2910482-1',
+    hireDate: '2023-08-01',
+    payDate: '2026-11-30',
+    paymentMethod: 'Banco Popular',
     baseSalaryDop: 85000,
     bonusDop: 8000,
-    deductionsDop: 0,
-    paymentMethod: 'Banco Popular Dominicano',
-    shift: '08:00 AM - 05:00 PM (L-V)',
-    workType: 'Técnico de Campo WISP',
+    points: 840,
+    completionPct: 84,
+    portfolioDop: 410000,
+    activeCpmCode: 'PRJ-201 (N2)',
+    status: 'ACTIVO',
+    workMode: 'En Campo / Torres',
+    shift: 'Lunes a Sábado 08:30 AM - 05:30 PM',
     documents: [
-      { id: 'DOC-103', name: 'Contrato_Servicios_WISP.pdf', size: '3.1 MB', date: '2022-08-01', hash: '7c4d11...32a' }
+      { id: 'DOC-3', name: 'Contrato_Ingeniero_WISP.pdf', type: 'Contrato', date: '2023-08-01', size: '980 KB' }
     ]
   },
-  { 
-    id: 'EMP-003', 
-    name: 'Joana Rosario', 
-    role: 'Especialista de Ventas Enterprise', 
-    department: 'Comercial & Cuentas', 
-    avatar: 'JR', 
-    targetDop: 500000, 
-    achievedDop: 390000, 
-    sentinelSolved: 45, 
-    winRate: 79, 
-    status: 'En Campo',
-    email: 'j.rosario@telecom.do',
-    phone: '+1 (809) 555-0188',
-    joinDate: '2023-01-10',
-    securityClearance: 'Nivel 2 (Operativo)',
+  {
+    id: 'EMP-003',
+    name: 'Joana Rosario',
+    role: 'Especialista de Ventas Enterprise',
+    department: 'Comercial & Cuentas',
+    email: 'joana.rosario@titanium.do',
+    phone: '+1 (809) 555-0311',
+    cedula: '001-1729304-8',
+    hireDate: '2024-01-10',
+    payDate: '2026-11-30',
+    paymentMethod: 'BHD León',
     baseSalaryDop: 65000,
-    bonusDop: 25000,
-    deductionsDop: 0,
-    paymentMethod: 'Banco BHD León',
-    shift: '09:00 AM - 06:00 PM (L-V)',
-    workType: 'Híbrido (3x2)',
-    documents: []
+    bonusDop: 0,
+    points: 690,
+    completionPct: 72,
+    portfolioDop: 360000,
+    activeCpmCode: null,
+    status: 'EN REVISION',
+    workMode: 'Híbrido / Visitas',
+    shift: 'Lunes a Viernes 09:00 AM - 06:00 PM',
+    documents: [
+      { id: 'DOC-4', name: 'Contrato_Ejecutiva_Cuentas.pdf', type: 'Contrato', date: '2024-01-10', size: '1.1 MB' }
+    ]
   }
 ];
 
-// Registros de Asistencia Simulados
-const initialAttendance = [
-  { id: 'ATT-01', empId: 'EMP-001', empName: 'Wellington Pérez', date: '2026-11-07', checkIn: '07:54 AM', checkOut: '—', status: 'Puntual' },
-  { id: 'ATT-02', empId: 'EMP-002', empName: 'David Ulloa', date: '2026-11-07', checkIn: '08:12 AM', checkOut: '—', status: 'Tardanza' },
-  { id: 'ATT-03', empId: 'EMP-003', empName: 'Joana Rosario', date: '2026-11-07', checkIn: '08:58 AM', checkOut: '—', status: 'Puntual' },
-];
+function enrichEmployee(emp, idx = 0) {
+  return {
+    email: `${String(emp.name || 'colaborador').toLowerCase().replace(/\s+/g, '.')}@titanium.do`,
+    phone: '+1 (809) 555-0199',
+    cedula: '001-0000000-0',
+    hireDate: '2024-01-15',
+    payDate: '2026-11-30',
+    paymentMethod: 'Banreservas',
+    bonusDop: 5000,
+    points: 800 + (Number(emp.completionPct) || 80),
+    portfolioDop: 350000 - idx * 45000,
+    activeCpmCode: idx === 0 ? 'PRJ-201' : null,
+    workMode: 'Presencial / Híbrido',
+    shift: 'Lunes a Viernes 08:00 AM - 05:00 PM',
+    documents: [
+      {
+        id: `DOC-${emp.id || idx}`,
+        name: `Contrato_${String(emp.name || 'Empleado').replace(/\s+/g, '_')}.pdf`,
+        type: 'Contrato',
+        date: '2024-01-15',
+        size: '1.1 MB'
+      }
+    ],
+    ...emp,
+    baseSalaryDop: Number(emp.baseSalaryDop) || 75000,
+    completionPct: Number(emp.completionPct ?? 85)
+  };
+}
 
-// Tareas Kanban
-const initialTasks = [
-  { id: 'TSK-101', title: 'Despliegue Enlace Microondas Zona Franca', client: 'Banco BHD', assignee: 'EMP-002', status: 'por_iniciar', amountDop: 125000, progress: 10, priority: 'Alta' },
-  { id: 'TSK-102', title: 'Auditoría Criptográfica FIM (Ley 53-07)', client: 'Supermercados Bravo', assignee: 'EMP-001', status: 'en_progreso', amountDop: 85000, progress: 65, priority: 'Crítica' },
-  { id: 'TSK-103', title: 'Migración Servidores Cloud Aegis', client: 'Grupo Ramos', assignee: 'EMP-001', status: 'en_progreso', amountDop: 210000, progress: 40, priority: 'Media' },
-  { id: 'TSK-104', title: 'Cotización Fibra Óptica Dedicada V4', client: 'Clínica Abreu', assignee: 'EMP-003', status: 'revision', amountDop: 95000, progress: 90, priority: 'Alta' },
-  { id: 'TSK-105', title: 'Instalación Tarpit & Bear Traps SOC', client: 'Hotel El Embajador', assignee: 'EMP-002', status: 'completado', amountDop: 180000, progress: 100, priority: 'Normal' },
-];
+export const EmpleadosEnterprise = ({ initialTab = 'leaderboard', taxConfig, onUpdateTaxConfig }) => {
+  const {
+    employees: storeEmployees = [],
+    saveEmployee,
+    dbaDeleteRecord,
+    invoices: storeInvoices = [],
+    backendConnected,
+    syncFromBackend
+  } = useEwbStore();
 
-export const EmpleadosEnterprise = () => {
-  const [employees, setEmployees] = useState(initialEmployees);
-  const [tasks, setTasks] = useState(initialTasks);
-  const [attendance, setAttendance] = useState(initialAttendance);
-  const [activeTab, setActiveTab] = useState('leaderboard'); // 'leaderboard' | 'kanban' | 'asistencia' | 'nomina' | 'quotes'
-  const [sortBy, setSortBy] = useState('attainment');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedAssignee, setSelectedAssignee] = useState('all');
+  const [activeTab, setActiveTab] = useState(initialTab === 'team' ? 'leaderboard' : initialTab);
+  const [localExtras, setLocalExtras] = useState({});
+
+  const [deletedEmpBackups, setDeletedEmpBackups] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('titanium_deleted_employees_backup_v1') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('titanium_deleted_employees_backup_v1', JSON.stringify(deletedEmpBackups));
+    } catch {}
+  }, [deletedEmpBackups]);
+
+  const employees = useMemo(() => {
+    const source = storeEmployees.length > 0 ? storeEmployees : INITIAL_EMPLOYEES;
+    return source.map((emp, idx) => enrichEmployee({ ...emp, ...(localExtras[emp.id] || {}) }, idx));
+  }, [storeEmployees, localExtras]);
+
+  const [taxRatePct, setTaxRatePct] = useState(taxConfig?.tssRate ?? 5.91);
+  const [liveChatAlerts, setLiveChatAlerts] = useState([]);
+  const [liveEmailAlerts, setLiveEmailAlerts] = useState([]);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [deptFilter, setDeptFilter] = useState('ALL');
+  const [cpmStatusFilter, setCpmStatusFilter] = useState('ALL');
+  const [sortBy, setSortBy] = useState('points');
+
   const [selectedEmployee, setSelectedEmployee] = useState(null);
-  const [draggedTaskId, setDraggedTaskId] = useState(null);
-
-  // Estados para Modal CRUD de Empleados
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingEmployee, setEditingEmployee] = useState(null);
+  const [editingEmployeeId, setEditingEmployeeId] = useState(null);
 
-  // Abrir Modal para Crear
-  const handleOpenCreateModal = () => {
-    setEditingEmployee(null);
+  // Modal de Eliminación Protegida de Colaborador
+  const [deleteTargetEmp, setDeleteTargetEmp] = useState(null);
+  const [deleteEmpConfirmName, setDeleteEmpConfirmName] = useState('');
+  const [deleteEmpReason, setDeleteEmpReason] = useState('');
+
+  const [formData, setFormData] = useState({
+    name: '',
+    role: '',
+    department: 'Ciberseguridad & Redes',
+    email: '',
+    phone: '',
+    cedula: '',
+    hireDate: '2026-11-16',
+    payDate: '2026-11-30',
+    paymentMethod: 'Banreservas',
+    baseSalaryDop: '75000',
+    bonusDop: '5000',
+    completionPct: '85',
+    portfolioDop: '250000',
+    shift: 'Lunes a Viernes 08:00 AM - 05:00 PM'
+  });
+
+  useEffect(() => {
+    if (selectedEmployee) {
+      const updated = employees.find((e) => e.id === selectedEmployee.id);
+      if (updated) setSelectedEmployee(updated);
+    }
+  }, [employees, selectedEmployee]);
+
+  const filteredEmployees = useMemo(() => {
+    return employees
+      .filter((emp) => {
+        const matchSearch =
+          emp.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          emp.role.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          emp.department.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchDept = deptFilter === 'ALL' || emp.department === deptFilter;
+        const matchCpm =
+          cpmStatusFilter === 'ALL' ||
+          (cpmStatusFilter === 'CON_CPM' && Boolean(emp.activeCpmCode)) ||
+          (cpmStatusFilter === 'SIN_CPM' && !emp.activeCpmCode);
+        return matchSearch && matchDept && matchCpm;
+      })
+      .sort((a, b) => (b[sortBy] || 0) - (a[sortBy] || 0));
+  }, [employees, searchQuery, deptFilter, cpmStatusFilter, sortBy]);
+
+  const openCreateModal = () => {
+    setEditingEmployeeId(null);
+    setFormData({
+      name: '',
+      role: '',
+      department: 'Ciberseguridad & Redes',
+      email: '',
+      phone: '',
+      cedula: '',
+      hireDate: '2026-11-16',
+      payDate: '2026-11-30',
+      paymentMethod: 'Banreservas',
+      baseSalaryDop: '75000',
+      bonusDop: '5000',
+      completionPct: '85',
+      portfolioDop: '250000',
+      shift: 'Lunes a Viernes 08:00 AM - 05:00 PM'
+    });
     setIsModalOpen(true);
   };
 
-  // Abrir Modal para Editar
-  const handleOpenEditModal = (emp) => {
-    setEditingEmployee(emp);
+  const openEditModal = (emp, e) => {
+    if (e) e.stopPropagation();
+    setEditingEmployeeId(emp.id);
+    setFormData({
+      name: emp.name,
+      role: emp.role,
+      department: emp.department,
+      email: emp.email || '',
+      phone: emp.phone || '',
+      cedula: emp.cedula || '',
+      hireDate: emp.hireDate || '2026-01-15',
+      payDate: emp.payDate || '2026-11-30',
+      paymentMethod: emp.paymentMethod || 'Banreservas',
+      baseSalaryDop: String(emp.baseSalaryDop || 75000),
+      bonusDop: String(emp.bonusDop || 0),
+      completionPct: String(emp.completionPct ?? 80),
+      portfolioDop: String(emp.portfolioDop || 200000),
+      shift: emp.shift || 'Lunes a Viernes 08:00 AM - 05:00 PM'
+    });
     setIsModalOpen(true);
   };
 
-  // Guardar Empleado (Crear o Actualizar)
-  const handleSaveEmployee = (empData) => {
-    if (editingEmployee) {
-      setEmployees(prev => prev.map(e => e.id === empData.id ? { ...e, ...empData } : e));
-      if (selectedEmployee?.id === empData.id) {
-        setSelectedEmployee(prev => ({ ...prev, ...empData }));
-      }
-    } else {
-      setEmployees(prev => [...prev, empData]);
-    }
-  };
-
-  // Eliminar Empleado
-  const handleDeleteEmployee = (id) => {
-    if (window.confirm('¿Está seguro de dar de baja este colaborador?')) {
-      setEmployees(prev => prev.filter(e => e.id !== id));
-      if (selectedEmployee?.id === id) setSelectedEmployee(null);
-    }
-  };
-
-  // Arrastrar y Soltar en Kanban
-  const handleDragStart = (taskId) => {
-    setDraggedTaskId(taskId);
-  };
-
-  const handleDragOver = (e) => {
+  const handleSaveEmployee = async (e) => {
     e.preventDefault();
+    if (!formData.name || !formData.role) return;
+
+    const pct = Math.min(100, Math.max(0, Number(formData.completionPct) || 80));
+    const dbRecord = {
+      ...(editingEmployeeId ? { id: editingEmployeeId } : {}),
+      name: formData.name.trim(),
+      role: formData.role.trim(),
+      department: formData.department,
+      baseSalaryDop: Number(formData.baseSalaryDop) || 75000,
+      completionPct: pct,
+      status: pct >= 80 ? 'ACTIVO' : 'EN REVISION'
+    };
+
+    const saved = await saveEmployee(dbRecord);
+    const targetId = saved?.id || editingEmployeeId;
+
+    if (targetId) {
+      setLocalExtras((prev) => ({
+        ...prev,
+        [targetId]: {
+          email: formData.email || `${formData.name.toLowerCase().replace(/\s+/g, '.')}@titanium.do`,
+          phone: formData.phone || '+1 (809) 555-0199',
+          cedula: formData.cedula || '001-0000000-0',
+          hireDate: formData.hireDate,
+          payDate: formData.payDate,
+          paymentMethod: formData.paymentMethod,
+          bonusDop: Number(formData.bonusDop) || 0,
+          portfolioDop: Number(formData.portfolioDop) || 200000,
+          shift: formData.shift
+        }
+      }));
+    }
+
+    setIsModalOpen(false);
   };
 
-  const handleDrop = (newStatus) => {
-    if (!draggedTaskId) return;
-    setTasks(prev => prev.map(task => {
-      if (task.id === draggedTaskId) {
-        const newProgress = newStatus === 'completado' ? 100 : newStatus === 'por_iniciar' ? 0 : 50;
-        return { ...task, status: newStatus, progress: newProgress };
-      }
-      return task;
-    }));
-    setDraggedTaskId(null);
+  // Eliminación blindada de colaborador con respaldo automático
+  const handleConfirmDeleteEmployee = async (e) => {
+    e.preventDefault();
+    if (!deleteTargetEmp) return;
+    if (deleteEmpConfirmName.trim().toLowerCase() !== deleteTargetEmp.name.trim().toLowerCase()) return;
+    if (!deleteEmpReason.trim()) return;
+
+    const backup = {
+      backupId: `BKP-EMP-${Date.now().toString().slice(-6)}`,
+      deletedAt: new Date().toLocaleString(),
+      reason: deleteEmpReason.trim(),
+      empData: { ...deleteTargetEmp }
+    };
+
+    setDeletedEmpBackups((prev) => [backup, ...prev]);
+
+    try {
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Respaldo_Colaborador_${deleteTargetEmp.name.replace(/\s+/g, '_')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {}
+
+    if (selectedEmployee?.id === deleteTargetEmp.id) setSelectedEmployee(null);
+    await dbaDeleteRecord('employee', deleteTargetEmp.id);
+
+    setDeleteTargetEmp(null);
+    setDeleteEmpConfirmName('');
+    setDeleteEmpReason('');
   };
 
-  const filteredEmployees = employees.filter(e => 
-    e.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    e.role.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    e.department.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleRestoreEmployee = async (backup) => {
+    const { id, ...clean } = backup.empData;
+    await saveEmployee({
+      name: clean.name,
+      role: clean.role,
+      department: clean.department,
+      baseSalaryDop: clean.baseSalaryDop,
+      completionPct: clean.completionPct,
+      status: clean.status || 'ACTIVO'
+    });
+    setDeletedEmpBackups((prev) => prev.filter((b) => b.backupId !== backup.backupId));
+  };
 
-  const filteredTasks = tasks.filter(t => 
-    (selectedAssignee === 'all' || t.assignee === selectedAssignee) &&
-    (t.title.toLowerCase().includes(searchTerm.toLowerCase()) || t.client.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const handleTaxUpdate = (newRate) => {
+    setTaxRatePct(newRate);
+    if (onUpdateTaxConfig && taxConfig) {
+      onUpdateTaxConfig({ ...taxConfig, tssRate: newRate });
+    }
+  };
 
   return (
-    <div className="h-full w-full bg-slate-950 text-slate-100 flex flex-col overflow-hidden relative font-sans">
-      
-      {/* ─── ENCABEZADO PRINCIPAL Y NAVEGACIÓN ─── */}
-      <div className="p-6 border-b border-slate-800/80 bg-slate-900/40 backdrop-blur-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-3">
-            <div className="p-2.5 rounded-2xl bg-gradient-to-tr from-sky-500/20 via-purple-500/20 to-emerald-500/20 border border-sky-500/30">
-              <Trophy className="w-6 h-6 text-sky-400" />
-            </div>
-            <div>
-              <h1 className="text-xl font-extrabold text-white tracking-tight">Gestión Operativa de Personal & Proyectos</h1>
-              <p className="text-xs text-slate-400">Titanium Core ERP • Control Unificado 360°, Asistencia, Nómina TSS y Kanban Ley 172-13</p>
-            </div>
+    <div className="flex-1 flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
+      {/* HEADER SUPERIOR Y NAVEGACIÓN PRINCIPAL */}
+      <div className="px-6 py-4 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-emerald-500/20 border border-sky-500/30 flex items-center justify-center shadow-lg">
+            <Award className="w-5 h-5 text-sky-400" />
           </div>
-        </div>
-
-        {/* Botones de Vista e Integración de Funcionalidades */}
-        <div className="flex flex-wrap items-center gap-2 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800 text-xs shadow-inner">
-          <button 
-            onClick={() => setActiveTab('leaderboard')}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl font-bold transition-all ${
-              activeTab === 'leaderboard' 
-                ? 'bg-gradient-to-r from-emerald-500 to-sky-500 text-slate-950 shadow-md' 
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-            }`}
-          >
-            <Trophy className="w-3.5 h-3.5" />
-            <span>Leaderboard</span>
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('kanban')}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl font-bold transition-all ${
-              activeTab === 'kanban' 
-                ? 'bg-gradient-to-r from-sky-500 to-purple-500 text-white shadow-md' 
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-            }`}
-          >
-            <Kanban className="w-3.5 h-3.5" />
-            <span>Proyectos</span>
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('asistencia')}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl font-bold transition-all ${
-              activeTab === 'asistencia' 
-                ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-md' 
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5" />
-            <span>Asistencia & Turnos</span>
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('nomina')}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl font-bold transition-all ${
-              activeTab === 'nomina' 
-                ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-md' 
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-            }`}
-          >
-            <DollarSign className="w-3.5 h-3.5" />
-            <span>Nómina & TSS</span>
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('quotes')}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl font-bold transition-all ${
-              activeTab === 'quotes' 
-                ? 'bg-gradient-to-r from-purple-500 to-amber-500 text-white shadow-md' 
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Cotizaciones</span>
-          </button>
-        </div>
-
-        {/* Botón Acción Alta Empleado */}
-        <button 
-          onClick={handleOpenCreateModal}
-          className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-bold rounded-xl text-xs shadow-lg transition transform active:scale-95"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>+ Registrar Colaborador</span>
-        </button>
-      </div>
-
-      {/* ─── VISTA 1: LEADERBOARD DE RENDIMIENTO ─── */}
-      {activeTab === 'leaderboard' && (
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
-          
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/60 p-3 rounded-2xl border border-slate-800">
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
-              <input 
-                type="text"
-                placeholder="Buscar colaborador..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
-              />
-            </div>
-
-            <div className="flex items-center space-x-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
-              <button onClick={() => setSortBy('attainment')} className={`px-3 py-1 rounded-lg transition ${sortBy === 'attainment' ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-400'}`}>% Alcanzado</button>
-              <button onClick={() => setSortBy('booked')} className={`px-3 py-1 rounded-lg transition ${sortBy === 'booked' ? 'bg-emerald-500 text-slate-950 font-bold' : 'text-slate-400'}`}>Facturado (RD$)</button>
-              <button onClick={() => setSortBy('sentinel')} className={`px-3 py-1 rounded-lg transition ${sortBy === 'sentinel' ? 'bg-purple-500 text-white font-bold' : 'text-slate-400'}`}>SOC Resueltos</button>
-            </div>
-          </div>
-
-          {filteredEmployees.map((emp, index) => {
-            const pct = Math.round((emp.achievedDop / emp.targetDop) * 100);
-            return (
-              <div 
-                key={emp.id}
-                onClick={() => setSelectedEmployee(emp)}
-                className="group flex flex-col md:flex-row md:items-center justify-between p-4 bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800/80 hover:border-sky-500/40 rounded-2xl cursor-pointer transition shadow-sm hover:shadow-lg gap-4"
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-bold tracking-tight text-white">Gestión Operativa de Personal & Proyectos</h1>
+              <span
+                className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                  backendConnected
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                    : 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+                }`}
               >
-                <div className="flex items-center space-x-4 md:w-1/3">
-                  <span className="font-bold text-slate-500 text-sm">#{index + 1}</span>
-                  <div className="w-10 h-10 rounded-full bg-slate-800 border border-sky-400 flex items-center justify-center font-bold text-sky-400 shadow-md">
-                    {emp.avatar}
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-white group-hover:text-sky-400 transition">{emp.name}</h3>
-                    <p className="text-xs text-slate-400">{emp.role}</p>
-                  </div>
-                </div>
+                {backendConnected ? '● SQLite DB Sincronizado' : '○ Modo Local'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-400">
+              Titanium Core ERP · Control 360°, Ruta Crítica CPM, Calendario, Nómina & Auditoría
+            </p>
+          </div>
+        </div>
 
-                <div className="md:w-1/3 px-4">
-                  <div className="flex justify-between text-xs mb-1">
-                    <span className="text-slate-400">{pct}% Alcanzado</span>
-                    <span className="font-bold text-emerald-400">RD$ {(emp.achievedDop/1000).toFixed(0)}k</span>
-                  </div>
-                  <div className="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden border border-slate-800">
-                    <div className="bg-gradient-to-r from-emerald-400 to-sky-400 h-full transition-all duration-500" style={{ width: `${Math.min(pct, 100)}%` }} />
-                  </div>
-                </div>
+        <div className="flex items-center gap-2">
+          {deletedEmpBackups.length > 0 && (
+            <button
+              type="button"
+              onClick={() => handleRestoreEmployee(deletedEmpBackups[0])}
+              title="Restaurar último colaborador eliminado"
+              className="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-xs flex items-center gap-1.5 hover:bg-amber-500/25 transition"
+            >
+              <RotateCcw className="w-3.5 h-3.5" /> Restaurar ({deletedEmpBackups.length})
+            </button>
+          )}
+          <button
+            onClick={openCreateModal}
+            className="px-4 py-2 bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-lg shadow-sky-500/20 transition"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>Registrar Colaborador</span>
+          </button>
+        </div>
 
-                <div className="flex items-center space-x-4 md:w-1/3 justify-end text-xs">
-                  <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-300 font-semibold border border-purple-500/20">{emp.sentinelSolved} SOC</span>
-                  
-                  <button 
-                    onClick={(e) => { e.stopPropagation(); handleOpenEditModal(emp); }} 
-                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-sky-500/20 hover:text-sky-400 text-slate-400 transition"
-                    title="Editar Registro"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                  </button>
-
-                  <button 
-                    onClick={(e) => { e.stopPropagation(); handleDeleteEmployee(emp.id); }} 
-                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-500/20 hover:text-red-400 text-slate-400 transition"
-                    title="Dar de baja"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-
-                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-white transition" />
-                </div>
-              </div>
+        {/* PESTAÑAS PRINCIPALES */}
+        <div className="w-full flex flex-wrap items-center gap-1.5 pt-1">
+          {[
+            { id: 'leaderboard', label: 'Colaboradores 360°', icon: Award, activeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' },
+            { id: 'kanban', label: 'Proyectos & Ruta Crítica', icon: Kanban, activeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/40' },
+            { id: 'asistencia', label: 'Calendario & Carteras', icon: Clock, activeClass: 'bg-purple-500/15 text-purple-300 border-purple-500/40' },
+            { id: 'nomina', label: 'Nómina & Bóveda', icon: DollarSign, activeClass: 'bg-teal-500/15 text-teal-300 border-teal-500/40' },
+            { id: 'chat', label: 'Chat Operativo', icon: MessageSquare, activeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40' },
+            { id: 'correo', label: 'Correo & Avisos', icon: Mail, activeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/40' },
+            { id: 'auditoria', label: 'Auditoría & Motores', icon: ShieldCheck, activeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/40' },
+            { id: 'protocolos', label: 'Protocolos (COERA)', icon: ShieldAlert, activeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/40' }
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition ${
+                  isActive
+                    ? tab.activeClass
+                    : 'bg-slate-800/40 text-slate-400 border-slate-800 hover:text-slate-200 hover:bg-slate-800'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+              </button>
             );
           })}
         </div>
-      )}
+      </div>
 
-      {/* ─── VISTA 2: TABLERO KANBAN DE PROYECTOS ARRASTRABLE ─── */}
-      {activeTab === 'kanban' && (
-        <div className="flex-1 flex flex-col p-6 overflow-hidden">
-          
-          <div className="flex items-center justify-between mb-4 bg-slate-900/60 p-3 rounded-2xl border border-slate-800 overflow-x-auto">
-            <div className="flex items-center space-x-2 min-w-max">
-              <span className="text-xs font-semibold text-slate-400">Filtrar por Asignado:</span>
-              <button 
-                onClick={() => setSelectedAssignee('all')}
-                className={`px-3 py-1 rounded-xl text-xs font-bold transition ${selectedAssignee === 'all' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
-              >
-                Todos
-              </button>
-              {employees.map(e => (
+      {/* VISTA 1: COLABORADORES 360° */}
+      {activeTab === 'leaderboard' && (
+        <div className="flex-1 p-6 overflow-y-auto space-y-5">
+          <div className="bg-slate-900/80 border border-slate-800 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Buscar colaborador..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <TitaniumSelect
+                value={deptFilter}
+                onChange={setDeptFilter}
+                className="w-48"
+                options={[
+                  { value: 'ALL', label: 'Área: Todas' },
+                  { value: 'Ciberseguridad & Redes', label: 'Ciberseguridad & Redes' },
+                  { value: 'Operaciones de Red', label: 'Operaciones de Red' },
+                  { value: 'Comercial & Cuentas', label: 'Comercial & Cuentas' },
+                  { value: 'Administración & Finanzas', label: 'Administración & Finanzas' }
+                ]}
+              />
+
+              <TitaniumSelect
+                value={cpmStatusFilter}
+                onChange={setCpmStatusFilter}
+                className="w-48"
+                options={[
+                  { value: 'ALL', label: 'Ruta Crítica: Todas' },
+                  { value: 'CON_CPM', label: 'Con CPM Asignado' },
+                  { value: 'SIN_CPM', label: 'Sin CPM Activo' }
+                ]}
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+              {[
+                { key: 'completionPct', label: '% Alcanzado' },
+                { key: 'portfolioDop', label: 'Cartera (RD$)' },
+                { key: 'points', label: 'Puntos / SOC' }
+              ].map((opt) => (
                 <button
-                  key={e.id}
-                  onClick={() => setSelectedAssignee(e.id)}
-                  className={`flex items-center space-x-1 px-3 py-1 rounded-xl text-xs font-bold transition ${selectedAssignee === e.id ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}
+                  key={opt.key}
+                  onClick={() => setSortBy(opt.key)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                    sortBy === opt.key ? 'bg-purple-500 text-white shadow' : 'text-slate-400 hover:text-white'
+                  }`}
                 >
-                  <span className="w-4 h-4 rounded-full bg-slate-950 text-sky-400 text-[10px] flex items-center justify-center font-black">{e.avatar}</span>
-                  <span>{e.name.split(' ')[0]}</span>
+                  {opt.label}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-4 overflow-x-auto pb-2">
-            
-            {/* Columna Por Iniciar */}
-            <div onDragOver={handleDragOver} onDrop={() => handleDrop('por_iniciar')} className="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 flex flex-col">
-              <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
-                <span className="text-xs font-bold text-slate-300 flex items-center space-x-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-400" />
-                  <span>Por Iniciar</span>
-                </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-slate-400">
-                  {filteredTasks.filter(t => t.status === 'por_iniciar').length}
-                </span>
-              </div>
-              <div className="flex-1 space-y-3 overflow-y-auto">
-                {filteredTasks.filter(t => t.status === 'por_iniciar').map(t => (
-                  <div key={t.id} draggable onDragStart={() => handleDragStart(t.id)} className="p-3.5 bg-slate-900 border border-slate-800 hover:border-amber-400/50 rounded-xl cursor-grab active:cursor-grabbing transition group">
-                    <div className="flex justify-between items-start mb-2">
-                      <span className="text-[10px] font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-md border border-amber-400/20">{t.priority}</span>
-                      <span className="text-[10px] font-mono text-slate-500">{t.id}</span>
+          <div className="space-y-3">
+            {filteredEmployees.map((emp, index) => {
+              const pct = emp.completionPct ?? 80;
+              const meets80 = pct >= 80;
+              return (
+                <div
+                  key={emp.id}
+                  onClick={() => setSelectedEmployee(emp)}
+                  className="bg-slate-900/90 border border-slate-800/90 hover:border-sky-500/40 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4 cursor-pointer transition group shadow-lg"
+                >
+                  <div className="flex items-center gap-3.5 min-w-[260px]">
+                    <span className="text-xs font-mono font-bold text-slate-500 w-5">#{index + 1}</span>
+                    <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-sm text-sky-400">
+                      {emp.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
                     </div>
-                    <h4 className="text-xs font-bold text-slate-200 group-hover:text-amber-300 transition mb-1">{t.title}</h4>
-                    <p className="text-[11px] text-slate-400 mb-3">{t.client}</p>
-                    <div className="flex justify-between items-center text-[10px] border-t border-slate-800/80 pt-2 text-slate-400">
-                      <span>RD$ {t.amountDop.toLocaleString()}</span>
-                      <span className="font-semibold text-slate-300">Asignado: {t.assignee}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Columna En Progreso */}
-            <div onDragOver={handleDragOver} onDrop={() => handleDrop('en_progreso')} className="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 flex flex-col">
-              <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
-                <span className="text-xs font-bold text-slate-300 flex items-center space-x-2">
-                  <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
-                  <span>En Progreso</span>
-                </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-slate-400">
-                  {filteredTasks.filter(t => t.status === 'en_progreso').length}
-                </span>
-              </div>
-              <div className="flex-1 space-y-3 overflow-y-auto">
-                {filteredTasks.filter(t => t.status === 'en_progreso').map(t => (
-                  <div key={t.id} draggable onDragStart={() => handleDragStart(t.id)} className="p-3.5 bg-slate-900 border border-slate-800 hover:border-sky-400/50 rounded-xl cursor-grab active:cursor-grabbing transition group">
-                    <div className="flex justify-between items-start mb-2">
-                      <span className="text-[10px] font-bold text-sky-400 bg-sky-400/10 px-2 py-0.5 rounded-md border border-sky-400/20">{t.priority}</span>
-                      <span className="text-[10px] font-mono text-slate-500">{t.id}</span>
-                    </div>
-                    <h4 className="text-xs font-bold text-slate-200 group-hover:text-sky-300 transition mb-1">{t.title}</h4>
-                    <p className="text-[11px] text-slate-400 mb-2">{t.client}</p>
-                    <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden mb-3 border border-slate-800">
-                      <div className="bg-gradient-to-r from-sky-400 to-purple-400 h-full" style={{ width: `${t.progress}%` }} />
-                    </div>
-                    <div className="flex justify-between items-center text-[10px] border-t border-slate-800/80 pt-2 text-slate-400">
-                      <span>{t.progress}% Avance</span>
-                      <span className="font-semibold text-slate-300">RD$ {t.amountDop.toLocaleString()}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Columna Auditoría */}
-            <div onDragOver={handleDragOver} onDrop={() => handleDrop('revision')} className="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 flex flex-col">
-              <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
-                <span className="text-xs font-bold text-slate-300 flex items-center space-x-2">
-                  <span className="w-2 h-2 rounded-full bg-purple-400" />
-                  <span>En Auditoría</span>
-                </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-slate-400">
-                  {filteredTasks.filter(t => t.status === 'revision').length}
-                </span>
-              </div>
-              <div className="flex-1 space-y-3 overflow-y-auto">
-                {filteredTasks.filter(t => t.status === 'revision').map(t => (
-                  <div key={t.id} draggable onDragStart={() => handleDragStart(t.id)} className="p-3.5 bg-slate-900 border border-slate-800 hover:border-purple-400/50 rounded-xl cursor-grab active:cursor-grabbing transition group">
-                    <div className="flex justify-between items-start mb-2">
-                      <span className="text-[10px] font-bold text-purple-400 bg-purple-400/10 px-2 py-0.5 rounded-md border border-purple-400/20">Revisión Ley 53-07</span>
-                      <span className="text-[10px] font-mono text-slate-500">{t.id}</span>
-                    </div>
-                    <h4 className="text-xs font-bold text-slate-200 group-hover:text-purple-300 transition mb-1">{t.title}</h4>
-                    <p className="text-[11px] text-slate-400 mb-3">{t.client}</p>
-                    <div className="flex justify-between items-center text-[10px] border-t border-slate-800/80 pt-2 text-slate-400">
-                      <span>RD$ {t.amountDop.toLocaleString()}</span>
-                      <span className="font-semibold text-purple-400">Auditoría Pendiente</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Columna Completado */}
-            <div onDragOver={handleDragOver} onDrop={() => handleDrop('completado')} className="bg-slate-900/50 border border-slate-800 rounded-2xl p-4 flex flex-col">
-              <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
-                <span className="text-xs font-bold text-slate-300 flex items-center space-x-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span>Completado</span>
-                </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 font-mono text-slate-400">
-                  {filteredTasks.filter(t => t.status === 'completado').length}
-                </span>
-              </div>
-              <div className="flex-1 space-y-3 overflow-y-auto">
-                {filteredTasks.filter(t => t.status === 'completado').map(t => (
-                  <div key={t.id} draggable onDragStart={() => handleDragStart(t.id)} className="p-3.5 bg-slate-900/60 border border-slate-800/80 hover:border-emerald-400/50 rounded-xl cursor-grab active:cursor-grabbing transition group">
-                    <div className="flex justify-between items-start mb-2">
-                      <span className="text-[10px] font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-md border border-emerald-400/20">Finalizado</span>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                    </div>
-                    <h4 className="text-xs font-bold text-slate-200 line-through decoration-emerald-500/50 mb-1">{t.title}</h4>
-                    <p className="text-[11px] text-slate-400 mb-3">{t.client}</p>
-                    <div className="flex justify-between items-center text-[10px] border-t border-slate-800/80 pt-2 text-slate-400">
-                      <span className="text-emerald-400 font-bold">RD$ {t.amountDop.toLocaleString()}</span>
-                      <span className="font-semibold text-slate-400">100% Entregado</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-          </div>
-        </div>
-      )}
-
-      {/* ─── VISTA 3: CONTROL DE ASISTENCIA Y TURNOS ─── */}
-      {activeTab === 'asistencia' && (
-        <div className="flex-1 p-6 overflow-y-auto space-y-4">
-          <div className="flex justify-between items-center bg-slate-900/60 p-4 rounded-2xl border border-slate-800">
-            <div>
-              <h3 className="text-sm font-bold text-white flex items-center space-x-2">
-                <Clock className="w-4 h-4 text-purple-400" />
-                <span>Registro de Entradas & Marcas Biométricas SOC</span>
-              </h3>
-              <p className="text-xs text-slate-400">Supervisión en Tiempo Real de Asistencia y Turnos Asignados</p>
-            </div>
-            <button className="px-3.5 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 font-bold rounded-xl text-xs transition">
-              + Registrar Marcaje Manual
-            </button>
-          </div>
-
-          <div className="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950/80 text-slate-400 uppercase font-mono border-b border-slate-800">
-                <tr>
-                  <th className="p-3.5">Colaborador</th>
-                  <th className="p-3.5">Fecha</th>
-                  <th className="p-3.5">Hora Entrada</th>
-                  <th className="p-3.5">Hora Salida</th>
-                  <th className="p-3.5">Estado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                {attendance.map((att) => (
-                  <tr key={att.id} className="hover:bg-slate-800/40 transition">
-                    <td className="p-3.5 font-bold text-white">{att.empName}</td>
-                    <td className="p-3.5 font-mono">{att.date}</td>
-                    <td className="p-3.5 font-mono text-emerald-400">{att.checkIn}</td>
-                    <td className="p-3.5 font-mono text-slate-500">{att.checkOut}</td>
-                    <td className="p-3.5">
-                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                        att.status === 'Puntual' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                      }`}>
-                        {att.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* ─── VISTA 4: NÓMINA Y COMPENSACIÓN (TSS & LEYES RD) ─── */}
-      {activeTab === 'nomina' && (
-        <div className="flex-1 p-6 overflow-y-auto space-y-4">
-          <div className="flex justify-between items-center bg-slate-900/60 p-4 rounded-2xl border border-slate-800">
-            <div>
-              <h3 className="text-sm font-bold text-white flex items-center space-x-2">
-                <DollarSign className="w-4 h-4 text-emerald-400" />
-                <span>Nómina Consolidada & Retenciones de Ley (TSS / DGII)</span>
-              </h3>
-              <p className="text-xs text-slate-400">Cálculo de SFS (3.04%), AFP (2.87%) y Salarios Netos Mensuales</p>
-            </div>
-            <button className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-sky-500 text-slate-950 font-bold rounded-xl text-xs shadow-md">
-              Generar Reporte TSS (Excel/PDF)
-            </button>
-          </div>
-
-          <div className="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950/80 text-slate-400 uppercase font-mono border-b border-slate-800">
-                <tr>
-                  <th className="p-3.5">Empleado</th>
-                  <th className="p-3.5">Salario Base</th>
-                  <th className="p-3.5">Bonos</th>
-                  <th className="p-3.5">Desc. TSS</th>
-                  <th className="p-3.5">Neto a Pagar</th>
-                  <th className="p-3.5">Método de Pago</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                {employees.map((emp) => {
-                  const sfs = (emp.baseSalaryDop || 0) * 0.0304;
-                  const afp = (emp.baseSalaryDop || 0) * 0.0287;
-                  const totalTss = sfs + afp;
-                  const neto = ((emp.baseSalaryDop || 0) + (emp.bonusDop || 0)) - totalTss - (emp.deductionsDop || 0);
-                  
-                  return (
-                    <tr key={emp.id} className="hover:bg-slate-800/40 transition">
-                      <td className="p-3.5 font-bold text-white">
-                        <div>{emp.name}</div>
-                        <div className="text-[10px] text-slate-500">{emp.role}</div>
-                      </td>
-                      <td className="p-3.5 font-mono text-emerald-400">RD$ {(emp.baseSalaryDop || 0).toLocaleString()}</td>
-                      <td className="p-3.5 font-mono text-sky-400">RD$ {(emp.bonusDop || 0).toLocaleString()}</td>
-                      <td className="p-3.5 font-mono text-red-400">- RD$ {totalTss.toLocaleString('es-DO', { maximumFractionDigits: 0 })}</td>
-                      <td className="p-3.5 font-mono font-bold text-emerald-300">RD$ {neto.toLocaleString('es-DO', { maximumFractionDigits: 0 })}</td>
-                      <td className="p-3.5 text-slate-400">{emp.paymentMethod || 'Nomina Banreservas'}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* ─── VISTA 5: COTIZACIONES ─── */}
-      {activeTab === 'quotes' && (
-        <div className="flex-1 p-6 overflow-y-auto">
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 text-center">
-            <FileText className="w-12 h-12 text-purple-400 mx-auto mb-3 animate-bounce" />
-            <h3 className="text-base font-bold text-white mb-1">Bóveda de Cotizaciones & Presupuestos Enterprise</h3>
-            <p className="text-xs text-slate-400 max-w-lg mx-auto mb-4">
-              Gestión centralizada de presupuestos técnicos firmados criptográficamente bajo el estándar SHA-256 para clientes V1-V4.
-            </p>
-            <button className="px-5 py-2 bg-gradient-to-r from-purple-500 to-sky-500 text-white font-bold rounded-xl text-xs shadow-lg">
-              + Crear Nueva Cotización NMS
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ─── SLIDE-OVER DRAWER DETALLE DE EMPLEADO (360°) ─── */}
-      {selectedEmployee && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-slate-900 border-l border-slate-800 h-full p-6 flex flex-col justify-between overflow-y-auto animate-in slide-in-from-right duration-300">
-            <div>
-              <div className="flex justify-between items-center border-b border-slate-800 pb-4 mb-4">
-                <h2 className="font-bold text-white text-base flex items-center space-x-2">
-                  <ShieldCheck className="w-5 h-5 text-sky-400" />
-                  <span>Expediente de Empleado</span>
-                </h2>
-                <button onClick={() => setSelectedEmployee(null)} className="p-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="text-center mb-6 bg-slate-950/60 p-4 rounded-2xl border border-slate-800">
-                <div className="w-16 h-16 rounded-full bg-slate-900 border-2 border-sky-400 mx-auto flex items-center justify-center font-bold text-xl text-sky-400 mb-2">
-                  {selectedEmployee.avatar}
-                </div>
-                <h3 className="text-base font-bold text-white">{selectedEmployee.name}</h3>
-                <p className="text-xs text-sky-400">{selectedEmployee.role}</p>
-                <span className="inline-block mt-2 px-3 py-0.5 rounded-full bg-slate-800 text-[10px] text-slate-300 border border-slate-700">
-                  {selectedEmployee.department}
-                </span>
-              </div>
-
-              <div className="space-y-3 text-xs">
-                <div className="p-3 bg-slate-800/40 rounded-xl border border-slate-800 text-slate-300 space-y-1">
-                  <p className="text-[10px] text-slate-500 uppercase font-mono">Contacto Directo</p>
-                  <p className="flex items-center space-x-2 text-slate-200"><Mail className="w-3.5 h-3.5 text-sky-400" /> <span>{selectedEmployee.email}</span></p>
-                  <p className="flex items-center space-x-2 text-slate-200"><Phone className="w-3.5 h-3.5 text-emerald-400" /> <span>{selectedEmployee.phone}</span></p>
-                </div>
-
-                <div className="p-3 bg-slate-800/40 rounded-xl border border-slate-800 text-slate-300 space-y-1">
-                  <p className="text-[10px] text-slate-500 uppercase font-mono">Condiciones Laborales</p>
-                  <p className="flex justify-between"><span>Horario:</span> <span className="text-white font-semibold">{selectedEmployee.shift}</span></p>
-                  <p className="flex justify-between"><span>Modalidad:</span> <span className="text-purple-400 font-semibold">{selectedEmployee.workType}</span></p>
-                  <p className="flex justify-between"><span>Clearance:</span> <span className="text-amber-400 font-semibold">{selectedEmployee.securityClearance}</span></p>
-                </div>
-
-                <div className="p-3 bg-slate-800/40 rounded-xl border border-slate-800 text-slate-300 space-y-1">
-                  <p className="text-[10px] text-slate-500 uppercase font-mono">Proyectos Asignados</p>
-                  <p className="font-bold text-white">{tasks.filter(t => t.assignee === selectedEmployee.id).length} Proyectos en Tablero</p>
-                </div>
-
-                <div className="p-3 bg-slate-800/40 rounded-xl border border-slate-800 text-slate-300">
-                  <p className="text-[10px] text-slate-500 uppercase font-mono mb-2">Bóveda Documental Criptográfica</p>
-                  {selectedEmployee.documents && selectedEmployee.documents.length > 0 ? (
-                    selectedEmployee.documents.map(doc => (
-                      <div key={doc.id} className="flex items-center justify-between p-2 bg-slate-950 rounded-lg border border-slate-800 mb-1">
-                        <div className="truncate">
-                          <p className="text-slate-200 font-bold truncate">{doc.name}</p>
-                          <p className="text-[9px] font-mono text-slate-500">{doc.hash}</p>
-                        </div>
-                        <Download className="w-3.5 h-3.5 text-sky-400 hover:text-white cursor-pointer" />
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-bold text-white group-hover:text-sky-400 transition">{emp.name}</h3>
+                        {emp.activeCpmCode ? (
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                            CPM: {emp.activeCpmCode}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">
+                            Disponible CPM
+                          </span>
+                        )}
                       </div>
-                    ))
-                  ) : (
-                    <p className="text-[11px] text-slate-500 italic">No hay documentos cargados en el expediente.</p>
-                  )}
+                      <p className="text-xs text-slate-400">
+                        {emp.role} · <span className="text-slate-500">{emp.department}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 min-w-[200px] max-w-md space-y-1.5">
+                    <div className="flex justify-between text-xs">
+                      <span className={meets80 ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
+                        {pct}% Cumplimiento {pct >= 95 ? '· Bono Extra' : meets80 ? '· Meta 80%' : '· Bajo 80%'}
+                      </span>
+                      <span className="text-slate-300 font-mono font-bold">
+                        Salario: RD$ {Number(emp.baseSalaryDop).toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          meets80
+                            ? 'bg-gradient-to-r from-emerald-500 to-cyan-400'
+                            : 'bg-gradient-to-r from-rose-600 to-amber-500'
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveTab('asistencia');
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 text-[11px] font-semibold hidden xl:flex items-center gap-1"
+                    >
+                      <CalendarIcon className="w-3 h-3" /> Agenda
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveTab('nomina');
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 border border-teal-500/30 text-[11px] font-semibold hidden xl:flex items-center gap-1"
+                    >
+                      <DollarSign className="w-3 h-3" /> Facturar
+                    </button>
+
+                    <span className="px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-300 text-xs font-bold border border-purple-500/20">
+                      {emp.points} pts
+                    </span>
+
+                    <button
+                      onClick={(e) => openEditModal(emp, e)}
+                      title="Editar expediente"
+                      className="p-2 rounded-lg bg-slate-800 hover:bg-sky-500/20 text-slate-400 hover:text-sky-400 transition"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteTargetEmp(emp);
+                        setDeleteEmpConfirmName('');
+                        setDeleteEmpReason('');
+                      }}
+                      title="Dar de baja con respaldo"
+                      className="p-2 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+
+                    <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-sky-400 transition" />
+                  </div>
                 </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'kanban' && <ProyectosCPMPanel employees={employees} />}
+
+      {activeTab === 'asistencia' && (
+        <CentroOperacionesYCarteras
+          employees={employees}
+          onNavigateToTab={(tabId) => setActiveTab(tabId)}
+        />
+      )}
+
+      {activeTab === 'nomina' && (
+        <FacturacionNominaPanel
+          employees={employees}
+          invoices={storeInvoices}
+          taxRatePct={taxRatePct}
+          onInvoiceCreated={async () => {
+            if (syncFromBackend) await syncFromBackend();
+          }}
+          onDispatchNotifications={({ emp, netTotal, payDate }) => {
+            const chatMsg = {
+              id: Date.now(),
+              targetId: emp.id,
+              sender: 'Sistema Nómina Titanium',
+              time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              text: `Comprobante B11 emitido por RD$ ${netTotal.toLocaleString()} (Corte ${payDate}). Transferido vía ${emp.paymentMethod} y descontado en Contabilidad.`
+            };
+
+            const emailMsg = {
+              id: `MAIL-${Date.now().toString().slice(-4)}`,
+              category: 'NOMINA_80',
+              priority: 'Normal',
+              stage: 'Entregado',
+              relatedEntity: emp.name,
+              from: 'nomina@titanium.do',
+              to: emp.email,
+              subject: `Comprobante de Pago Procesado · RD$ ${netTotal.toLocaleString()}`,
+              date: new Date().toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }),
+              body: `Estimado/a ${emp.name},\n\nSu liquidación neta de RD$ ${netTotal.toLocaleString()} correspondiente al corte ${payDate} ha sido transferida a ${emp.paymentMethod} y archivada en la Bóveda Drive.`,
+              attachments: [{ name: `Comprobante_Nomina_${emp.id}_${payDate}.pdf`, isImage: false }]
+            };
+
+            setLiveChatAlerts((prev) => [...prev, chatMsg]);
+            setLiveEmailAlerts((prev) => [emailMsg, ...prev]);
+
+            try {
+              const chatHist = JSON.parse(localStorage.getItem('titanium_chat_history_v1') || '{}');
+              chatHist[emp.id] = [...(chatHist[emp.id] || []), chatMsg];
+              localStorage.setItem('titanium_chat_history_v1', JSON.stringify(chatHist));
+
+              const crmMails = JSON.parse(localStorage.getItem('titanium_crm_emails_v1') || '[]');
+              crmMails.unshift(emailMsg);
+              localStorage.setItem('titanium_crm_emails_v1', JSON.stringify(crmMails));
+            } catch {}
+          }}
+        />
+      )}
+
+      {activeTab === 'chat' && (
+        <MiniWhatsappPanel employees={employees} externalMessages={liveChatAlerts} />
+      )}
+
+      {activeTab === 'correo' && (
+        <CorreoCrmPanel employees={employees} externalEmails={liveEmailAlerts} />
+      )}
+
+      {activeTab === 'auditoria' && (
+        <AuditoriaYMotoresPanel taxRatePct={taxRatePct} onUpdateTaxRate={handleTaxUpdate} />
+      )}
+
+      {activeTab === 'protocolos' && <ProtocolosAdministrativosPanel />}
+
+      {/* MODAL DE ELIMINACIÓN BLINDADA DE COLABORADOR */}
+      {deleteTargetEmp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4">
+          <form
+            onSubmit={handleConfirmDeleteEmployee}
+            className="w-full max-w-md bg-slate-900 border border-rose-500/40 rounded-2xl p-6 space-y-4 shadow-2xl text-xs"
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2 text-rose-400">
+                <ShieldAlert className="w-5 h-5" />
+                <h3 className="text-base font-extrabold">Confirmar Baja de Colaborador</h3>
+              </div>
+              <button type="button" onClick={() => setDeleteTargetEmp(null)} className="text-slate-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-[11px] space-y-1">
+              <p>
+                Vas a dar de baja a <strong>{deleteTargetEmp.name}</strong> ({deleteTargetEmp.role}).
+              </p>
+              <p className="text-emerald-300 font-semibold">
+                ✓ Seguridad: Se descargará y guardará un respaldo completo de su expediente antes de eliminar.
+              </p>
+            </div>
+
+            <div>
+              <label className="text-slate-400 block mb-1">
+                1. Escribe exactamente <strong className="text-white">{deleteTargetEmp.name}</strong> para confirmar:
+              </label>
+              <input
+                type="text"
+                required
+                value={deleteEmpConfirmName}
+                onChange={(e) => setDeleteEmpConfirmName(e.target.value)}
+                placeholder={deleteTargetEmp.name}
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+              />
+            </div>
+
+            <div>
+              <label className="text-slate-400 block mb-1">2. Motivo de salida / baja *</label>
+              <input
+                type="text"
+                required
+                value={deleteEmpReason}
+                onChange={(e) => setDeleteEmpReason(e.target.value)}
+                placeholder="Ej. Renuncia voluntaria / Fin de contrato..."
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTargetEmp(null)}
+                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={
+                  deleteEmpConfirmName.trim().toLowerCase() !== deleteTargetEmp.name.trim().toLowerCase() ||
+                  !deleteEmpReason.trim()
+                }
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-extrabold"
+              >
+                Respaldar y Dar de Baja
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL EXPEDIENTE 360° */}
+      {selectedEmployee && (
+        <div className="fixed inset-0 z-50 flex items-center justify-end bg-slate-950/80 backdrop-blur-sm">
+          <div className="w-full max-w-2xl h-full bg-slate-900 border-l border-slate-800 p-6 overflow-y-auto space-y-6 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-slate-800 pb-4">
+              <div>
+                <span className="text-xs font-mono text-sky-400">
+                  {selectedEmployee.id} · Cédula: {selectedEmployee.cedula || 'N/A'}
+                </span>
+                <h2 className="text-xl font-bold text-white">{selectedEmployee.name}</h2>
+                <p className="text-xs text-slate-400">
+                  {selectedEmployee.role} - {selectedEmployee.department}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedEmployee(null)}
+                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                <span className="text-slate-500 block">Ingreso</span>
+                <strong className="text-white">{selectedEmployee.hireDate || '2024-01-15'}</strong>
+              </div>
+              <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                <span className="text-slate-500 block">Día de Pago</span>
+                <strong className="text-emerald-400">{selectedEmployee.payDate || '2026-11-30'}</strong>
+              </div>
+              <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                <span className="text-slate-500 block">Método Pago</span>
+                <strong className="text-sky-400">{selectedEmployee.paymentMethod || 'Banreservas'}</strong>
+              </div>
+              <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                <span className="text-slate-500 block">Cumplimiento</span>
+                <strong className={(selectedEmployee.completionPct ?? 80) >= 80 ? 'text-emerald-400' : 'text-rose-400'}>
+                  {selectedEmployee.completionPct ?? 80}% (Min 80%)
+                </strong>
               </div>
             </div>
 
-            <div className="pt-4 space-y-2">
-              <button 
-                onClick={() => { const emp = selectedEmployee; setSelectedEmployee(null); handleOpenEditModal(emp); }}
-                className="w-full py-2 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 font-bold rounded-xl text-xs transition flex items-center justify-center space-x-2"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Editar Expediente</span>
-              </button>
-              <button 
-                onClick={() => setSelectedEmployee(null)} 
-                className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl text-xs transition"
-              >
-                Cerrar Expediente
-              </button>
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">
+                Expediente Digital & Contratos
+              </h4>
+              <div className="space-y-2">
+                {(selectedEmployee.documents || []).map((doc) => (
+                  <div
+                    key={doc.id}
+                    className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <FileText className="w-4 h-4 text-sky-400" />
+                      <div>
+                        <p className="font-semibold text-white">{doc.name}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {doc.type} · Subido: {doc.date} · {doc.size}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* MODAL UNIFICADO ALTA / EDICIÓN EMPLEADO */}
-      <EmpleadoModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSave={handleSaveEmployee}
-        initialData={editingEmployee}
-      />
+      {/* MODAL CREAR / EDITAR COLABORADOR */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+          <form
+            onSubmit={handleSaveEmployee}
+            className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto"
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="text-base font-bold text-white">
+                {editingEmployeeId ? 'Editar Expediente de Colaborador' : 'Registrar Nuevo Colaborador Enterprise'}
+              </h3>
+              <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="text-slate-400 block mb-1">Nombre Completo *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Cargo / Puesto *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.role}
+                  onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Departamento</label>
+                <TitaniumSelect
+                  value={formData.department}
+                  onChange={(val) => setFormData({ ...formData, department: val })}
+                  options={[
+                    { value: 'Ciberseguridad & Redes', label: 'Ciberseguridad & Redes' },
+                    { value: 'Operaciones de Red', label: 'Operaciones de Red' },
+                    { value: 'Comercial & Cuentas', label: 'Comercial & Cuentas' },
+                    { value: 'Administración & Finanzas', label: 'Administración & Finanzas' }
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Cédula / ID</label>
+                <input
+                  type="text"
+                  value={formData.cedula}
+                  onChange={(e) => setFormData({ ...formData, cedula: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Banco / Método de Pago</label>
+                <TitaniumSelect
+                  value={formData.paymentMethod}
+                  onChange={(val) => setFormData({ ...formData, paymentMethod: val })}
+                  options={[
+                    { value: 'Banreservas', label: 'Banreservas' },
+                    { value: 'Banco Popular', label: 'Banco Popular' },
+                    { value: 'BHD León', label: 'BHD León' }
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Sueldo Base (RD$)</label>
+                <input
+                  type="number"
+                  value={formData.baseSalaryDop}
+                  onChange={(e) => setFormData({ ...formData, baseSalaryDop: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Bono Mensual (RD$)</label>
+                <input
+                  type="number"
+                  value={formData.bonusDop}
+                  onChange={(e) => setFormData({ ...formData, bonusDop: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">% Cumplimiento Meta (Min 80%)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={formData.completionPct}
+                  onChange={(e) => setFormData({ ...formData, completionPct: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Cartera Asignada (RD$)</label>
+                <input
+                  type="number"
+                  value={formData.portfolioDop}
+                  onChange={(e) => setFormData({ ...formData, portfolioDop: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Horario / Turno</label>
+                <input
+                  type="text"
+                  value={formData.shift}
+                  onChange={(e) => setFormData({ ...formData, shift: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold"
+              >
+                {editingEmployeeId ? 'Guardar Cambios' : 'Registrar Colaborador'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
-}; 
+};
 
 export default EmpleadosEnterprise;

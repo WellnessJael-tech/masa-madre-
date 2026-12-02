@@ -1,0 +1,41 @@
+[
+  {
+    "id": "BT-01",
+    "name": "Señuelo SSH Core-BHD",
+    "client": "Banco BHD León",
+    "decoyIp": "10.240.12.99",
+    "port": 2222,
+    "protocol": "SSH / OpenSSH 8.9 Decoy",
+    "decoyCredential": "bt_ssh_9f8a2c41e7b0",
+    "status": "ACTIVA",
+    "hitsCount": 14,
+    "lastRotatedAt": "2026-11-27T02:38:20.713Z",
+    "autoRotateHours": 12
+  },
+  {
+    "id": "BT-02",
+    "name": "Canary API Pagos POS",
+    "client": "Supermercados Bravo",
+    "decoyIp": "172.18.40.188",
+    "port": 6307,
+    "protocol": "HTTPS / Fake Admin Endpoint",
+    "decoyCredential": "bt_rot_35d7cac9289b",
+    "status": "CAPTURANDO_INTRUSO",
+    "hitsCount": 7,
+    "lastRotatedAt": "2026-11-27T02:38:49.031Z",
+    "autoRotateHours": 6
+  },
+  {
+    "id": "BT-03",
+    "name": "Honeypot PostgreSQL Shadow",
+    "client": "Clínica Abreu",
+    "decoyIp": "10.50.8.201",
+    "port": 5433,
+    "protocol": "PostgreSQL Wire Decoy",
+    "decoyCredential": "bt_pg_71e009bc21d4",
+    "status": "ACTIVA",
+    "hitsCount": 2,
+    "lastRotatedAt": "2026-11-27T02:38:20.715Z",
+    "autoRotateHours": 24
+  }
+]

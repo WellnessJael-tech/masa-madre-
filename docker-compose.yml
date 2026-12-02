@@ -1,0 +1,45 @@
+services:
+  titanium-postgres:
+    image: postgres:16-alpine
+    container_name: titanium_postgres_16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: titanium_dba
+      POSTGRES_PASSWORD: TitaniumPG2026!
+      POSTGRES_DB: titanium_clients_pg
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  titanium-mysql:
+    image: mysql:8.0
+    container_name: titanium_mysql_8
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: TitaniumRoot2026!
+      MYSQL_DATABASE: titanium_clients_mysql
+      MYSQL_USER: titanium_dba
+      MYSQL_PASSWORD: TitaniumMY2026!
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  titanium-mongo:
+    image: mongo:7.0
+    container_name: titanium_mongo_7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: titanium_dba
+      MONGO_INITDB_ROOT_PASSWORD: TitaniumMG2026!
+      MONGO_INITDB_DATABASE: titanium_clients_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  pg_data:
+  mysql_data:
+  mongo_data:

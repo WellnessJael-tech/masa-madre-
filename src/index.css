@@ -1,54 +1,343 @@
 @import "tailwindcss";
 
-/* Contrato de tokens. Un build de cliente añadirá aquí (o sustituirá) el
-   import de su propio theme, que sobrescribe valores de :root.
-   Ver docs/architecture/ARCHITECTURE.md §6 */
-@import "./themes/_base/theme.css";
-
-@custom-variant dark (&:is(.dark *));
-
-/* Marcado de MODO DEMO.
-   Va DESPUÉS del import del theme, y a propósito: son tokens del sistema, no
-   del theme. Un theme de cliente no puede sobrescribirlos ni, por tanto,
-   ocultar el aviso de que los datos son simulados.
-   Ver docs/business/DEMO-PRODUCTION.md §4 */
-@theme {
-  --color-demo-banner: oklch(0.87 0.16 88);
-  --color-demo-banner-foreground: oklch(0.25 0.04 88);
+/* ===== 1. OBSIDIAN DARK (Original) ===== */
+.theme-obsidian {
+  color-scheme: dark;
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
+/* ===== 2. BLANCO SUAVE / ARCTIC EDITORIAL ===== */
+.theme-arctic {
+  color-scheme: light;
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
 
-  html {
-    -webkit-text-size-adjust: 100%;
-  }
+/* Superficies oscuras generales y hex personalizados -> Blanco / Gris muy suave */
+.theme-arctic [class*="bg-slate-950"],
+.theme-arctic [class*="bg-[#0"] {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+.theme-arctic [class*="bg-slate-900"] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+}
+.theme-arctic [class*="bg-slate-800"] {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
 
-  body {
-    @apply bg-background text-foreground font-sans;
-    margin: 0;
-    min-height: 100svh;
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
+/* Tarjetas de estado (Tesorería, Ruta Crítica, Calendario) limpias en modo claro */
+.theme-arctic [class*="bg-rose-500/1"],
+.theme-arctic [class*="bg-rose-950"] {
+  background-color: #fff1f2 !important;
+  border-color: #fecdd3 !important;
+}
+.theme-arctic [class*="bg-emerald-500/1"],
+.theme-arctic [class*="bg-emerald-950"] {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+.theme-arctic [class*="bg-amber-500/1"],
+.theme-arctic [class*="bg-amber-950"] {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+}
+.theme-arctic [class*="bg-sky-500/1"],
+.theme-arctic [class*="bg-indigo-500/1"],
+.theme-arctic [class*="bg-purple-500/1"] {
+  background-color: #f0f9ff !important;
+  border-color: #bae6fd !important;
+}
 
-  #root {
-    min-height: 100svh;
-  }
+/* Hovers suaves sin sombras oscuras */
+.theme-arctic [class*="hover:bg-slate-"]:hover,
+.theme-arctic [class*="hover:bg-[#0"]:hover {
+  background-color: #e0f2fe !important;
+  color: #0369a1 !important;
+}
+.theme-arctic .hover\:text-white:hover {
+  color: #0284c7 !important;
+}
 
-  /* Accesibilidad: respetar la preferencia del sistema. */
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-  }
+/* Bordes y Textos */
+.theme-arctic [class*="border-slate-8"],
+.theme-arctic [class*="border-slate-7"] {
+  border-color: #cbd5e1 !important;
+}
+.theme-arctic .text-white,
+.theme-arctic .text-slate-100,
+.theme-arctic .text-slate-200 {
+  color: #0f172a !important;
+}
+.theme-arctic .text-slate-300,
+.theme-arctic .text-slate-400,
+.theme-arctic .text-slate-500 {
+  color: #475569 !important;
+}
+.theme-arctic .text-sky-300,
+.theme-arctic .text-sky-400 {
+  color: #0284c7 !important;
+}
+.theme-arctic .text-emerald-300,
+.theme-arctic .text-emerald-400 {
+  color: #059669 !important;
+}
+.theme-arctic .text-amber-300,
+.theme-arctic .text-amber-400 {
+  color: #d97706 !important;
+}
+.theme-arctic .text-rose-300,
+.theme-arctic .text-rose-400 {
+  color: #e11d48 !important;
+}
+.theme-arctic .text-purple-300,
+.theme-arctic .text-purple-400,
+.theme-arctic .text-fuchsia-300,
+.theme-arctic .text-fuchsia-400 {
+  color: #7c3aed !important;
+}
+.theme-arctic .bg-sky-500,
+.theme-arctic .bg-emerald-500,
+.theme-arctic .bg-indigo-500,
+.theme-arctic .bg-fuchsia-500,
+.theme-arctic .bg-purple-600 {
+  color: #ffffff !important;
+}
+
+/* ===== 3. PASTEL SERENITY ===== */
+.theme-pastel {
+  color-scheme: light;
+  background-color: #fdf6f0 !important;
+  color: #3b2f4a !important;
+}
+.theme-pastel [class*="bg-slate-950"],
+.theme-pastel [class*="bg-[#0"] {
+  background-color: #fffaf5 !important;
+  color: #3b2f4a !important;
+}
+.theme-pastel [class*="bg-slate-900"] {
+  background-color: #ffffff !important;
+  color: #3b2f4a !important;
+  box-shadow: 0 4px 16px rgba(180, 140, 170, 0.12) !important;
+}
+.theme-pastel [class*="bg-slate-800"] {
+  background-color: #f3e8ff !important;
+  color: #3b2f4a !important;
+}
+.theme-pastel [class*="bg-rose-500/1"],
+.theme-pastel [class*="bg-rose-950"] {
+  background-color: #ffe4e6 !important;
+  border-color: #fda4af !important;
+}
+.theme-pastel [class*="bg-emerald-500/1"],
+.theme-pastel [class*="bg-emerald-950"] {
+  background-color: #d1fae5 !important;
+  border-color: #6ee7b7 !important;
+}
+.theme-pastel [class*="bg-amber-500/1"],
+.theme-pastel [class*="bg-amber-950"] {
+  background-color: #fef3c7 !important;
+  border-color: #fcd34d !important;
+}
+.theme-pastel [class*="bg-sky-500/1"],
+.theme-pastel [class*="bg-indigo-500/1"],
+.theme-pastel [class*="bg-purple-500/1"] {
+  background-color: #f3e8ff !important;
+  border-color: #d8b4fe !important;
+}
+.theme-pastel [class*="hover:bg-slate-"]:hover,
+.theme-pastel [class*="hover:bg-[#0"]:hover {
+  background-color: #fae8ff !important;
+  color: #7e22ce !important;
+}
+.theme-pastel .hover\:text-white:hover {
+  color: #7e22ce !important;
+}
+.theme-pastel [class*="border-slate-8"],
+.theme-pastel [class*="border-slate-7"] {
+  border-color: #e9d5ff !important;
+}
+.theme-pastel .text-white,
+.theme-pastel .text-slate-100,
+.theme-pastel .text-slate-200 {
+  color: #3b2f4a !important;
+}
+.theme-pastel .text-slate-300,
+.theme-pastel .text-slate-400,
+.theme-pastel .text-slate-500 {
+  color: #6b5b7b !important;
+}
+.theme-pastel .text-sky-300,
+.theme-pastel .text-sky-400,
+.theme-pastel .text-emerald-300,
+.theme-pastel .text-emerald-400 {
+  color: #7e22ce !important;
+}
+.theme-pastel .bg-sky-500,
+.theme-pastel .bg-emerald-500,
+.theme-pastel .bg-indigo-500,
+.theme-pastel .bg-purple-600 {
+  color: #ffffff !important;
+}
+
+/* ===== 4. AZUL PROFUNDO / DEEP OCEAN ===== */
+.theme-ocean {
+  color-scheme: dark;
+  background-color: #020c1b !important;
+  color: #ccd6f6 !important;
+}
+.theme-ocean [class*="bg-slate-950"],
+.theme-ocean [class*="bg-[#0"] {
+  background-color: #051329 !important;
+}
+.theme-ocean [class*="bg-slate-900"] {
+  background-color: #0a1f3d !important;
+}
+.theme-ocean [class*="bg-slate-800"] {
+  background-color: #112d57 !important;
+}
+.theme-ocean [class*="hover:bg-slate-"]:hover {
+  background-color: #173a6e !important;
+}
+.theme-ocean [class*="border-slate-8"],
+.theme-ocean [class*="border-slate-7"] {
+  border-color: #1d4ed8 !important;
+}
+
+/* ===== 5. CRUDO INDUSTRIAL / RAW BRUTALIST ===== */
+.theme-raw {
+  color-scheme: light;
+  background-color: #e4dfd3 !important;
+  color: #141413 !important;
+}
+.theme-raw [class*="bg-slate-950"],
+.theme-raw [class*="bg-[#0"] {
+  background-color: #ede8dc !important;
+  color: #141413 !important;
+}
+.theme-raw [class*="bg-slate-900"] {
+  background-color: #f7f4eb !important;
+  color: #141413 !important;
+  border-radius: 4px !important;
+  box-shadow: 3px 3px 0px #141413 !important;
+}
+.theme-raw [class*="bg-slate-800"] {
+  background-color: #d8d1c1 !important;
+  color: #141413 !important;
+}
+.theme-raw [class*="bg-rose-500/1"],
+.theme-raw [class*="bg-rose-950"] {
+  background-color: #fee2e2 !important;
+  border-color: #991b1b !important;
+}
+.theme-raw [class*="bg-emerald-500/1"],
+.theme-raw [class*="bg-emerald-950"] {
+  background-color: #dcfce7 !important;
+  border-color: #166534 !important;
+}
+.theme-raw [class*="bg-amber-500/1"],
+.theme-raw [class*="bg-amber-950"] {
+  background-color: #fef3c7 !important;
+  border-color: #92400e !important;
+}
+.theme-raw [class*="hover:bg-slate-"]:hover,
+.theme-raw [class*="hover:bg-[#0"]:hover {
+  background-color: #fed7aa !important;
+  color: #9a3412 !important;
+}
+.theme-raw [class*="border-slate-8"],
+.theme-raw [class*="border-slate-7"] {
+  border-color: #141413 !important;
+}
+.theme-raw .text-white,
+.theme-raw .text-slate-100,
+.theme-raw .text-slate-200 {
+  color: #141413 !important;
+}
+.theme-raw .text-slate-300,
+.theme-raw .text-slate-400,
+.theme-raw .text-slate-500 {
+  color: #44403c !important;
+}
+.theme-raw .text-sky-300,
+.theme-raw .text-sky-400,
+.theme-raw .text-emerald-300,
+.theme-raw .text-emerald-400 {
+  color: #c2410c !important;
+}
+.theme-raw .bg-sky-500,
+.theme-raw .bg-emerald-500,
+.theme-raw .bg-indigo-500,
+.theme-raw .bg-purple-600 {
+  color: #ffffff !important;
+}
+
+/* ===== TOPOLOGÍA DE RED ADAPTADA A CADA PALETA ===== */
+.theme-arctic svg[class*="bg-"],
+.theme-arctic .topology-canvas {
+  background-color: #e2e8f0 !important;
+  background-image: radial-gradient(#94a3b8 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+}
+.theme-pastel svg[class*="bg-"],
+.theme-pastel .topology-canvas {
+  background-color: #f5ebff !important;
+  background-image: radial-gradient(#c084fc 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+}
+.theme-ocean svg[class*="bg-"],
+.theme-ocean .topology-canvas {
+  background-color: #041024 !important;
+  background-image: radial-gradient(#1e40af 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+}
+.theme-raw svg[class*="bg-"],
+.theme-raw .topology-canvas {
+  background-color: #dfd8c8 !important;
+  background-image: radial-gradient(#78716c 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+}
+
+/* ===== SCROLLBARS UNIFICADAS ===== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #334155 #090d16;
+}
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+*::-webkit-scrollbar-track {
+  background: #090d16;
+}
+*::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #38bdf8;
+}
+
+.theme-arctic *,
+.theme-pastel *,
+.theme-raw * {
+  scrollbar-color: #cbd5e1 #f1f5f9;
+}
+.theme-arctic *::-webkit-scrollbar-track,
+.theme-pastel *::-webkit-scrollbar-track,
+.theme-raw *::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+.theme-arctic *::-webkit-scrollbar-thumb,
+.theme-pastel *::-webkit-scrollbar-thumb,
+.theme-raw *::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.theme-arctic *::-webkit-scrollbar-thumb:hover,
+.theme-pastel *::-webkit-scrollbar-thumb:hover,
+.theme-raw *::-webkit-scrollbar-thumb:hover {
+  background: #0284c7;
 }
