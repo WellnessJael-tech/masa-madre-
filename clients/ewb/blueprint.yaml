@@ -1,0 +1,60 @@
+# Cliente EWB — Efficient Workflow Builder. Ver BRIEF.md.
+schemaVersion: 1
+blueprintVersion: "1.0.0"
+core: "^0.1"
+slug: ewb
+status: live
+
+identity:
+  legalName: "EWB — Efficient Workflow Builder"
+  tradeName: "EWB"
+  tagline: "Ingeniería de Software que Opera en Piloto Automático"
+  description: "Webs de alto rendimiento, ERPs a medida e infraestructura cloud gestionada."
+  industry: generic
+  tone: professional
+  locales: [es]
+  defaultLocale: es
+  contact:
+    email: "contacto@ewb.do"
+    phone: "+18090000000"          # TODO: reemplazar por el WhatsApp real de EWB
+    socials: {}
+
+design:
+  theme: ewb
+  animations: subtle
+  respectReducedMotion: true
+
+assets:
+  approved: true
+
+content:
+  adapter: filesystem
+
+modules:
+  ewb-site:
+    enabled: true
+    config:
+      whatsappMessage: "Hola EWB, quiero información sobre la Campaña Empresas Fundadoras."
+      videocallUrl: "https://calendly.com/"     # TODO: reemplazar por el enlace real de agenda
+
+commerce:
+  currency: DOP
+  priceDisplay:
+    taxIncluded: false
+
+delivery:
+  adapters: []
+payments:
+  adapters: []
+
+analytics:
+  adapter: ""
+  consent:
+    required: true
+    mode: opt-in
+
+commercial:
+  tier: ownership
+  acceptanceCriteria:
+    - "El sitio arranca con VITE_CLIENT=ewb y VITE_MODE=production sin errores."
+    - "El lead de Auditoría Inicial llega a la bandeja de Titanium."

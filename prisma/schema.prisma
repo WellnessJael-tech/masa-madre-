@@ -30,6 +30,111 @@ model Client {
   slaPct      Float    @default(99.9)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  // ── Operación / cobranza (motor Teseo) ──
+  url             String?
+  planName        String   @default("Plan Fundador")
+  planColor       String   @default("success") // success | primary | neutral | accent
+  billingDay      Int      @default(30)          // día de corte
+  paidThroughMonth String?                       // YYYY-MM hasta el que está pagado
+  billingStatus   String   @default("AL_DIA")    // AL_DIA | ADELANTADO | EN_MORA | SUSPENDIDO
+  monthsOverdue   Int      @default(0)
+  balanceDop      Float    @default(0)
+  moraDop         Float    @default(0)
+  isDown          Boolean  @default(false)
+  uptimeStatus    String   @default("UP")        // UP | DOWN (webhook Sentinel)
+  lastDownAt      DateTime?
+
+  accounts      UserAccount[]
+  subscriptions ServiceSubscription[]
+  payments      PaymentRecord[]
+  backupLogs    BackupLog[]
+  messages      SupportMessage[]
+}
+
+// Cuenta de cliente del Storefront / Portal (distinta de User = staff).
+model UserAccount {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  company   String   @default("")
+  phone     String   @default("")
+  clientId  String?
+  client    Client?  @relation(fields: [clientId], references: [id])
+  createdAt DateTime @default(now())
+  messages  SupportMessage[]
+}
+
+model ServiceSubscription {
+  id         String   @id @default(cuid())
+  clientId   String
+  client     Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  name       String
+  monthlyDop Float    @default(0)
+  status     String   @default("ACTIVO")
+  createdAt  DateTime @default(now())
+}
+
+// Libro de pagos inmutable: cada registro encadena el hash SHA-256 del anterior.
+model PaymentRecord {
+  id           String   @id @default(cuid())
+  clientId     String
+  client       Client   @relation(fields: [clientId], references: [id])
+  kind         String   // MENSUAL | ADELANTADO | TRANSFERENCIA
+  amountDop    Float
+  monthsCovered Int     @default(1)
+  periodFrom   String?  // YYYY-MM
+  periodTo     String?  // YYYY-MM
+  reference    String   @default("")
+  bank         String   @default("")
+  status       String   @default("CONFIRMADO") // CONFIRMADO | POR_VERIFICAR
+  provisionDop Float    @default(0)               // 8.33% doble sueldo
+  prevHash     String   @default("")
+  hash         String   @default("")
+  createdAt    DateTime @default(now())
+}
+
+model BackupLog {
+  id        String   @id @default(cuid())
+  clientId  String?
+  client    Client?  @relation(fields: [clientId], references: [id])
+  target    String   // plataforma, nombre de BD…
+  engine    String   // SQLite | PostgreSQL
+  plan      String
+  file      String
+  sizeBytes Int
+  encrypted Boolean  @default(true)
+  status    String   @default("OK")
+  createdAt DateTime @default(now())
+}
+
+model SupportMessage {
+  id        String   @id @default(cuid())
+  clientId  String?
+  client    Client?  @relation(fields: [clientId], references: [id])
+  accountId String?
+  account   UserAccount? @relation(fields: [accountId], references: [id])
+  direction String   // CLIENTE | EWB
+  kind      String   @default("MENSAJE") // MENSAJE | MEJORA | RECORDATORIO | MORA
+  tag       String   @default("LEAD")    // LEAD | CLIENTE_OFICIAL
+  product   String   @default("")
+  subject   String
+  body      String
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AuditLead {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  company   String
+  phone     String   @default("")
+  interest  String   @default("")
+  need      String   @default("")
+  status    String   @default("NUEVO")
+  createdAt DateTime @default(now())
 }
 
 model Employee {
@@ -57,6 +162,7 @@ model Invoice {
   issueDate   String
   dueDate     String
   status      String   @default("PENDIENTE") // PAGADA | PENDIENTE | VENCIDA_COERA
+  hash        String   @default("")             // SHA-256 inmutable
   createdAt   DateTime @default(now())
 }
 

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { TitaniumSelect } from '../ui/TitaniumSelect';
 import { useEwbStore } from '../../context/EwbStoreContext';
+import { BackupLogPanel } from './AdminOperaciones';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -443,6 +444,7 @@ export const FortressDB = () => {
 
   return (
     <div className="flex-1 flex flex-col bg-slate-950 text-slate-100 overflow-hidden text-xs">
+      <BackupLogPanel />
       {/* HEADER SUPERIOR FIJO */}
       <div className="bg-slate-900/95 border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-3 shrink-0 min-h-[64px]">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">

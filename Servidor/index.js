@@ -12,6 +12,8 @@ import pg from 'pg';
 import mysql from 'mysql2/promise';
 import { MongoClient } from 'mongodb';
 import { PrismaClient } from '@prisma/client';
+import { addMonths, monthOf } from '../src/utils/teseoEngine.js';
+import { registerPortalRoutes } from './portalRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -237,6 +239,29 @@ function listTopologySnapshots(clientKey) {
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
 
+// Clientes de demostración históricos: se eliminan de Prisma (fuente de verdad) en cada arranque.
+const FAKE_CLIENT_NAMES = ['clínica abreu', 'clinica abreu', 'banco bhd león', 'banco bhd leon', 'supermercados bravo', 'sirena'];
+const FAKE_SLUGS = ['clinica-abreu', 'clinica_abreu', 'banco-bhd-leon', 'banco-bhd-le-n', 'banco_bhd_leon', 'supermercados-bravo', 'supermercados_bravo', 'sirena'];
+async function purgeFakeClients() {
+  const isFake = (n) => FAKE_CLIENT_NAMES.includes(String(n || '').toLowerCase());
+  const clients = (await prisma.client.findMany()).filter((c) => isFake(c.name) || c.name === 'LeadTest SRL');
+  const names = clients.map((c) => c.name);
+  if (clients.length === 0 && (await prisma.dbInstance.count({ where: { client: { in: ['Banco BHD León', 'Supermercados Bravo', 'Clínica Abreu'] } } })) === 0) return;
+  const ids = clients.map((c) => c.id);
+  await prisma.$transaction([
+    prisma.serviceSubscription.deleteMany({ where: { clientId: { in: ids } } }),
+    prisma.supportMessage.deleteMany({ where: { clientId: { in: ids } } }),
+    prisma.backupLog.deleteMany({ where: { clientId: { in: ids } } }),
+    prisma.client.deleteMany({ where: { id: { in: ids } } }),
+    prisma.dbInstance.deleteMany({ where: { OR: [{ client: { in: names } }, { client: { in: ['Banco BHD León', 'Supermercados Bravo', 'Clínica Abreu'] } }] } }),
+    prisma.backupTicket.deleteMany({ where: { client: { in: names } } }),
+    prisma.invoice.deleteMany({ where: { clientName: { in: names } } }),
+    prisma.sentinelIncident.deleteMany({ where: { client: { in: names } } })
+  ]);
+  for (const slug of FAKE_SLUGS) fs.rmSync(path.join(TOPOLOGIES_DIR, slug), { recursive: true, force: true });
+  console.log('[purga] Clientes de demostración eliminados:', names.join(', '));
+}
+
 // ==================== SEED INICIAL DE BASE DE DATOS REAL (SQLITE + PRISMA) ====================
 async function seedDatabaseIfEmpty() {
   const adminExists = await prisma.user.findUnique({ where: { email: 'w.perez@telecom.do' } });
@@ -252,78 +277,7 @@ async function seedDatabaseIfEmpty() {
     });
   }
 
-  const clientCount = await prisma.client.count();
-  if (clientCount === 0) {
-    await prisma.client.createMany({
-      data: [
-        {
-          name: 'Banco BHD León',
-          rnc: '1-01-00012-4',
-          ncfType: 'B01',
-          status: 'ACTIVO',
-          monthlyFee: 355000,
-          services: JSON.stringify(['Sentinel SOC 24/7', 'Arquitectura VK', 'Fortress PostgreSQL HA (1000 GB)']),
-          dbEngine: 'PostgreSQL 16.4 (Docker :5432)',
-          slaPct: 99.99
-        },
-        {
-          name: 'Supermercados Bravo',
-          rnc: '1-01-74829-1',
-          ncfType: 'B01',
-          status: 'ACTIVO',
-          monthlyFee: 305250,
-          services: JSON.stringify(['Cluster POS', 'VPN SD-WAN', 'Fortress MySQL 8 (600 GB)']),
-          dbEngine: 'MySQL 8.0 Cluster (Docker :3306)',
-          slaPct: 99.95
-        },
-        {
-          name: 'Clínica Abreu',
-          rnc: '1-01-11842-7',
-          ncfType: 'B01',
-          status: 'ACTIVO',
-          monthlyFee: 245000,
-          services: JSON.stringify(['ERP Médico V3', 'Fortress MongoDB 7 (500 GB)']),
-          dbEngine: 'MongoDB 7.0 ReplicaSet (Docker :27017)',
-          slaPct: 99.95
-        }
-      ]
-    });
-  }
-
-  const instCount = await prisma.dbInstance.count();
-  if (instCount === 0) {
-    await prisma.dbInstance.createMany({
-      data: [
-        {
-          code: 'DB-BHD-PG16',
-          client: 'Banco BHD León',
-          engine: 'PostgreSQL 16.4 HA',
-          engineKey: 'POSTGRES',
-          host: 'localhost:5432 · bhd_core (1000 GB)',
-          healthPct: 99.9,
-          encryptionDefault: 'AES-256-GCM'
-        },
-        {
-          code: 'DB-BRV-MY8',
-          client: 'Supermercados Bravo',
-          engine: 'MySQL 8.0 Cluster',
-          engineKey: 'MYSQL',
-          host: 'localhost:3306 · bravo_pos (600 GB)',
-          healthPct: 99.8,
-          encryptionDefault: 'ChaCha20-Poly1305'
-        },
-        {
-          code: 'DB-ABR-MG7',
-          client: 'Clínica Abreu',
-          engine: 'MongoDB 7.0 ReplicaSet',
-          engineKey: 'MONGO',
-          host: 'localhost:27017 · abreu_docs (500 GB)',
-          healthPct: 99.9,
-          encryptionDefault: 'CSFLE + RSA-4096'
-        }
-      ]
-    });
-  }
+  await purgeFakeClients();
 
   // Tablas reales por cliente/motor para demostración en vivo
   await prisma.$executeRawUnsafe(`
@@ -336,14 +290,6 @@ async function seedDatabaseIfEmpty() {
       fecha TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);
-  const bhdRows = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as c FROM bhd_transacciones_pg;`);
-  if (Number(bhdRows[0]?.c || 0) === 0) {
-    await prisma.$executeRawUnsafe(`
-      INSERT INTO bhd_transacciones_pg (referencia_tx, cuenta_origen, monto_dop, estado)
-      VALUES ('TX-PG-9001', 'DOP-001-884920', 686465.00, 'APROBADA'),
-             ('TX-PG-9002', 'DOP-001-112940', 125000.00, 'APROBADA');
-    `);
-  }
 
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS bravo_inventario_mysql (
@@ -354,14 +300,6 @@ async function seedDatabaseIfEmpty() {
       precio_dop REAL NOT NULL
     );
   `);
-  const brvRows = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as c FROM bravo_inventario_mysql;`);
-  if (Number(brvRows[0]?.c || 0) === 0) {
-    await prisma.$executeRawUnsafe(`
-      INSERT INTO bravo_inventario_mysql (sku, sucursal, stock_unidades, precio_dop)
-      VALUES ('SKU-BRV-101', 'Bravo Churchill', 450, 1250.00),
-             ('SKU-BRV-204', 'Bravo San Isidro', 310, 890.00);
-    `);
-  }
 
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS abreu_expedientes_mongo (
@@ -372,15 +310,6 @@ async function seedDatabaseIfEmpty() {
       fecha_ingreso TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);
-  const abrRows = await prisma.$queryRawUnsafe(`SELECT COUNT(*) as c FROM abreu_expedientes_mongo;`);
-  if (Number(abrRows[0]?.c || 0) === 0) {
-    await prisma.$executeRawUnsafe(`
-      INSERT INTO abreu_expedientes_mongo (paciente_hash, departamento, diagnostico_cifrado)
-      VALUES ('OID-674f9a10c1', 'Cardiología', 'AES256::99f8a1b2c3d4e5'),
-             ('OID-674f9a10c2', 'Emergencias', 'AES256::44a1b9c8d7e6f5');
-    `);
-  }
-
   const empCount = await prisma.employee.count();
   if (empCount === 0) {
     await prisma.employee.createMany({
@@ -414,14 +343,11 @@ async function seedDatabaseIfEmpty() {
   }
 
   readBearTraps();
-  readOrInitTopology('banco-bhd-leon', 'Banco BHD León');
-  readOrInitTopology('supermercados-bravo', 'Supermercados Bravo');
-  readOrInitTopology('clinica-abreu', 'Clínica Abreu');
 }
 
 // ==================== MIDDLEWARE DE SEGURIDAD OWASP TOP 10 ====================
 const owaspShieldMiddleware = (req, res, next) => {
-  if (req.originalUrl.startsWith('/api/fortress')) {
+  if (/^\/api\/(fortress|webhooks|backups)/.test(req.originalUrl)) {
     return next();
   }
 
@@ -482,28 +408,6 @@ function requireDbaRole(req, res, next) {
 }
 
 // ==================== 1. AUTENTICACIÓN & ROLES (RBAC) ====================
-app.post('/api/auth/login', async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) return res.status(401).json({ error: 'Credenciales inválidas' });
-    const valid = await bcrypt.compare(password, user.password);
-    if (!valid) return res.status(401).json({ error: 'Credenciales inválidas' });
-    const token = jwt.sign(
-      { id: user.id, email: user.email, name: user.name, role: user.role },
-      JWT_SECRET,
-      { expiresIn: '12h' }
-    );
-    res.json({
-      ok: true,
-      token,
-      user: { id: user.id, email: user.email, name: user.name, role: user.role }
-    });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
 app.get('/api/auth/me', authenticateToken, (req, res) => {
   res.json({ ok: true, user: req.user });
 });
@@ -550,22 +454,41 @@ app.get('/api/state', async (req, res) => {
 });
 
 // ==================== 3. CLIENTES ENTERPRISE ====================
-app.post('/api/clients', async (req, res) => {
+app.post('/api/clients', authenticateToken, async (req, res) => {
   try {
     const data = req.body;
-    const servicesStr = Array.isArray(data.services) ? JSON.stringify(data.services) : data.services || '[]';
+    const name = String(data.name || '').trim().slice(0, 160);
+    if (!name) return res.status(400).json({ error: 'El nombre del cliente es requerido.' });
+    const services = Array.isArray(data.services) ? data.services : [];
+    const now = new Date();
+    const billingDay = Math.min(31, Math.max(1, Number(data.billingDay) || 30));
+    const monthlyFee = Number(data.monthlyFee) || 0;
+    // Primer corte: si el día de corte ya pasó este mes, el mes en curso se considera cubierto.
+    const paidThroughMonth = now.getUTCDate() > billingDay ? monthOf(now) : addMonths(monthOf(now), -1);
     const client = await prisma.client.create({
       data: {
-        name: data.name,
+        name,
         rnc: data.rnc || '1-31-00000-0',
         ncfType: data.ncfType || 'B01',
-        status: data.status || 'EN_VALIDACION',
-        monthlyFee: Number(data.monthlyFee) || 0,
-        services: servicesStr,
-        dbEngine: data.dbEngine || 'SQLite / Prisma Dedicado',
-        slaPct: Number(data.slaPct) || 99.9
+        status: data.status || 'ACTIVO',
+        monthlyFee,
+        services: JSON.stringify(services.map((s) => (typeof s === 'string' ? s : s.name))),
+        dbEngine: data.dbEngine || 'PostgreSQL 16',
+        slaPct: Number(data.slaPct) || 99.9,
+        url: data.url ? String(data.url).trim().slice(0, 300) : null,
+        planName: String(data.planName || 'Plan Fundador').slice(0, 80),
+        planColor: ['success', 'primary', 'neutral', 'accent'].includes(data.planColor) ? data.planColor : 'success',
+        billingDay,
+        paidThroughMonth
       }
     });
+    for (const s of services) {
+      await prisma.serviceSubscription.create({ data: { clientId: client.id, name: typeof s === 'string' ? s : s.name, monthlyDop: Number(s.monthlyDop) || 0 } });
+    }
+    if (data.accountEmail) {
+      const acc = await prisma.userAccount.findUnique({ where: { email: String(data.accountEmail).toLowerCase() } });
+      if (acc) await prisma.userAccount.update({ where: { id: acc.id }, data: { clientId: client.id } });
+    }
     readOrInitTopology(client.name, client.name);
     res.json({ ok: true, client: { ...client, services: JSON.parse(client.services) } });
   } catch (err) {
@@ -573,7 +496,7 @@ app.post('/api/clients', async (req, res) => {
   }
 });
 
-app.patch('/api/clients/:id', async (req, res) => {
+app.patch('/api/clients/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const updates = { ...req.body };
@@ -655,7 +578,8 @@ app.post('/api/invoices', async (req, res) => {
         totalDop,
         issueDate: body.issueDate || new Date().toISOString().slice(0, 10),
         dueDate: body.dueDate || new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10),
-        status: body.status || 'PENDIENTE'
+        status: body.status || 'PENDIENTE',
+        hash: crypto.createHash('sha256').update(JSON.stringify({ n: ncfNumber, c: body.clientName, t: totalDop, d: new Date().toISOString() })).digest('hex')
       }
     });
     res.json({ ok: true, invoice });
@@ -1374,12 +1298,18 @@ app.delete('/api/dba/:model/:id', authenticateToken, requireDbaRole, async (req,
   }
 });
 
+// ==================== 99. PORTAL, LEADS, TESEO, SENTINEL, FORTRESS (ver portalRoutes.js) ====================
+const { runTeseoCycle } = registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRET });
+
 seedDatabaseIfEmpty()
   .then(() => {
     app.listen(PORT, () => {
       console.log(`Titanium Core Backend + Prisma SQLite activo en http://localhost:${PORT}`);
+      runTeseoCycle().catch((e) => console.error("[teseo]", e.message));
+      setInterval(() => runTeseoCycle().catch((e) => console.error("[teseo]", e.message)), 60 * 60 * 1000);
     });
   })
   .catch((err) => {
     console.error('Error al inicializar la base de datos Prisma:', err);
-  });
+  })
+;

@@ -6,6 +6,7 @@ import {
   GitBranch, Activity
 } from 'lucide-react';
 import { useEwbStore } from '../../context/EwbStoreContext';
+import { ResumenCobros } from './AdminOperaciones';
 
 const API_BASE = 'http://localhost:4000/api';
 
@@ -256,6 +257,9 @@ export const OverviewDashboard = ({ onNavigateModule }) => {
           </span>
         </div>
       </div>
+
+      {/* VISTA ÚNICA DE ADMINISTRADOR: cobros, semáforo y bandeja */}
+      <ResumenCobros />
 
       {/* SEMÁFORO EJECUTIVO DE SALUD */}
       <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">

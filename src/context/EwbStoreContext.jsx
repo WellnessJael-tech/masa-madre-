@@ -3,44 +3,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 
 const API_URL = 'http://localhost:4000/api';
 
-const FALLBACK_CLIENTS = [
-  {
-    id: 'CLI-101',
-    name: 'Banco BHD León',
-    rnc: '1-01-00012-4',
-    ncfType: 'B01',
-    status: 'ACTIVO',
-    stage: 'ACTIVO',
-    tier: 'AAA',
-    channel: 'Corporativo Directo',
-    contactName: 'Gerencia TI & Seguridad',
-    contactEmail: 'seguridad@bhd.com.do',
-    monthlyFee: 355000,
-    services: ['Sentinel SOC 24/7', 'Arquitectura VK', 'Fortress DB HA'],
-    dbEngine: 'PostgreSQL 16 (AES-256)',
-    slaPct: 99.99,
-    slaTarget: '99.99%',
-    legal: { ndaSigned: true, pentestAuth: true, slaContract: true, signedAt: '2026-01-15' }
-  },
-  {
-    id: 'CLI-201',
-    name: 'Supermercados Bravo',
-    rnc: '1-01-74829-1',
-    ncfType: 'B01',
-    status: 'ACTIVO',
-    stage: 'ACTIVO',
-    tier: 'AAA',
-    channel: 'Licitación Privada',
-    contactName: 'Dirección Infraestructura POS',
-    contactEmail: 'infraestructura@bravo.com.do',
-    monthlyFee: 305250,
-    services: ['Cluster POS', 'VPN SD-WAN', 'Monitoreo Redes'],
-    dbEngine: 'MySQL 8.0 Cluster',
-    slaPct: 99.95,
-    slaTarget: '99.95%',
-    legal: { ndaSigned: true, pentestAuth: true, slaContract: true, signedAt: '2026-02-10' }
-  }
-];
+// Sin clientes de demostración: la fuente de verdad es Prisma (GET /api/state).
+const FALLBACK_CLIENTS = [];
 
 const FALLBACK_EMPLOYEES = [
   {

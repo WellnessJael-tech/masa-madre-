@@ -1,0 +1,76 @@
+# Copy literal del sitio EWB. Editar aquí = cambiar el sitio, sin tocar código.
+hero:
+  title: "Ingeniería de Software que Opera en Piloto Automático"
+  subtitle: "Webs de alto rendimiento, ERPs a medida e infraestructura cloud gestionada"
+  primaryCta: "Postular a Campaña Fundadores"
+  secondaryCta: "Agendar Videollamada / WhatsApp"
+
+engines:
+  title: "Ecosistema de Motores"
+  items:
+    - { id: titanium, name: "Titanium Core ERP", description: "Operación e inventarios." }
+    - { id: teseo, name: "Teseo", description: "Cotización, cobros y facturación exacta." }
+    - { id: sentinel, name: "Sentinel", description: "Vigilancia 24/7." }
+    - { id: fortress, name: "Fortress", description: "Encriptación y backups." }
+    - { id: masa-madre, name: "Masa Madre", description: "Sincronización cloud." }
+
+# Para añadir un servicio nuevo: agregar un ítem a esta lista.
+services:
+  title: "Catálogo Modular de Servicios"
+  items:
+    - name: "Plataformas Web & Storefront AWS"
+      description: "Latencia <40ms, SSL, conectado a inventario."
+    - name: "Sistemas Internos, ERPs & CRMs a Medida"
+      description: "Flujos exactos, paneles por rol."
+    - name: "Bases de Datos Gestionadas & Monitoreo Cloud"
+      description: "Encriptación, backups automáticos diarios/6h según plan."
+    - name: "Automatización de Flujos y Pagos"
+      description: "Cotizaciones, cobros recurrentes, alertas WhatsApp/correo."
+
+plans:
+  title: "Planes y Calculadora de Financiamiento"
+  items:
+    - id: fundador
+      tone: success
+      name: "Plan Fundador"
+      description: "Desarrollo Base $0 bajo acuerdo de caso de éxito. Solo pagas mantenimiento mensual."
+    - id: financiado
+      tone: primary
+      name: "Plan Base + Cuotas Financiadas"
+      badge: "Sistema sin Descapitalización"
+      description: "Cuota base RD$ 5,000 + recargo financiado RD$ 2,000–2,500/mes a meses exactos calculados sin descapitalizarte."
+    - id: db-basico
+      tone: neutral
+      name: "Plan DB Básico"
+      price: "RD$ 2,000/mes"
+      description: "Monitoreo, encriptación y backup diario."
+    - id: db-avanzado
+      tone: accent
+      name: "Plan DB Avanzado"
+      description: "Backups cada 6h y migraciones."
+  calculator:
+    baseFee: 5000
+    surchargeMin: 2000
+    surchargeMax: 2500
+    # Cupones válidos. percent = % de descuento sobre la cuota mensual.
+    coupons:
+      - { code: "FUNDADOR10", percent: 10 }
+  proposals:
+    title: "3 Propuestas Escalables"
+    description: "Empiezas por la básica y subes cuando tu negocio lo pida, pagando solo la diferencia."
+    items:
+      - { name: "Starter", description: "Presencia web de alto rendimiento y base de datos gestionada." }
+      - { name: "Growth", description: "Starter + sistema interno con paneles por rol y automatización de cobros." }
+      - { name: "Enterprise", description: "Growth + ERP a medida, monitoreo 24/7 y backups cada 6h." }
+
+about:
+  title: "Sobre Nosotros"
+  body: "Somos un equipo de ingeniería: diseñamos, construimos y operamos el software de tu negocio. Cada sistema se entrega con monitoreo, respaldos y soporte, para que tú te dediques a vender."
+  contact:
+    title: "Contacto"
+    whatsappCta: "Escribir por WhatsApp"
+    videocallCta: "Agendar Videollamada"
+  discovery:
+    title: "Auditoría Inicial (Discovery)"
+    description: "Cuéntanos de tu operación. Tu solicitud llega directo a nuestro equipo en Titanium."
+    submit: "Solicitar Auditoría Inicial"

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useEwbStore } from '../../context/EwbStoreContext';
 import { TitaniumSelect } from '../ui/TitaniumSelect';
+import { SemaforoClientes } from './AdminOperaciones';
 
 const DB_CATALOG_OPTIONS = [
   { value: 'PostgreSQL 16 (Clúster Estándar)', label: 'PostgreSQL 16 (Estándar EWB Sin recargo)' },
@@ -411,6 +412,7 @@ export const ClientesEnterprise = ({ onOpenTopology }) => {
 
   return (
     <div className="flex-1 p-5 lg:p-6 overflow-y-auto space-y-5 text-xs">
+      <SemaforoClientes />
       {/* NOTIFICACIÓN DE CONFIRMACIÓN */}
       {toastMsg && (
         <div

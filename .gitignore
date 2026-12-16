@@ -35,3 +35,4 @@ dist-ssr
 *.sw?
 
 /src/generated/prisma
+Servidor/data/portal.json

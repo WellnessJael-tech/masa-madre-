@@ -1,0 +1,99 @@
+/* Tema Oficial EWB SYSTEMS — Efficient Workflow Builder */
+:root {
+  --ewb-bg: #ffffff;
+  --ewb-surface: #f8fafc;
+  --ewb-navy: #0b132b;
+  --ewb-navy-soft: #1e293b;
+  --ewb-blue: #1d4ed8;
+  --ewb-blue-hover: #1e40af;
+  --ewb-blue-soft: rgba(29, 78, 216, 0.08);
+  --ewb-emerald: #10b981;
+  --ewb-emerald-soft: rgba(16, 185, 129, 0.12);
+  --ewb-amber: #f59e0b;
+  --ewb-danger: #ef4444;
+  --ewb-border: #e2e8f0;
+  --ewb-border-strong: #cbd5e1;
+  --ewb-muted: #475569;
+}
+
+/* Fondo arquitectónico de puntos (para Hero, Formularios y Consola) */
+.ewb-grid-dots {
+  background-color: #ffffff;
+  background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
+}
+
+/* Fondo arquitectónico técnico de cuadrícula fina */
+.ewb-grid-lines {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(to right, rgba(226, 232, 240, 0.55) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 232, 240, 0.55) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Animaciones Motion Graphics */
+@keyframes ewb-flow-dash {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@keyframes ewb-pulse-node {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+@keyframes ewb-float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes ewb-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ewb-animate-dash {
+  stroke-dasharray: 6 6;
+  animation: ewb-flow-dash 1.8s linear infinite;
+}
+
+.ewb-animate-node {
+  transform-origin: center;
+  animation: ewb-pulse-node 2.6s ease-in-out infinite;
+}
+
+.ewb-animate-float {
+  animation: ewb-float-slow 4.5s ease-in-out infinite;
+}
+
+.ewb-reveal {
+  animation: ewb-fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Barras de desplazamiento limpias */
+.ewb-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.ewb-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}

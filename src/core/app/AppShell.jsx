@@ -37,6 +37,8 @@ import { getRegisteredRoutes } from '@/core/routes'
  *  - Checkout multi-paso con selección de delivery (hoy: pago directo).
  */
 export function AppShell() {
+  // Un módulo puede aportar la portada ("/"): en ese caso el index del storefront cede.
+  const moduleOwnsHome = getRegisteredRoutes().some((r) => r.path === '/')
   return (
     <ErrorBoundary>
       <BootGate>
@@ -47,7 +49,7 @@ export function AppShell() {
                 <Route key={path} path={path} element={<Component />} />
               ))}
               <Route element={<Layout />}>
-                <Route index element={<HomePage />} />
+                {!moduleOwnsHome && <Route index element={<HomePage />} />}
                 <Route path="producto/:id" element={<ProductDetailPage />} />
                 <Route path="carrito" element={<CartPage />} />
                 <Route path="checkout" element={<CheckoutPage />} />

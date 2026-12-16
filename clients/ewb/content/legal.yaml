@@ -1,0 +1,14 @@
+title: "Legal & SLA"
+sections:
+  - id: privacidad
+    title: "Política de Privacidad"
+    body: "Recolectamos únicamente los datos que nos entregas (nombre, empresa, correo, teléfono y descripción de tu necesidad) para responderte y operar tu servicio. No vendemos ni cedemos tus datos a terceros. Puedes solicitar su acceso, corrección o eliminación escribiéndonos."
+  - id: cookies
+    title: "Política de Cookies"
+    body: "Usamos almacenamiento local estrictamente necesario para mantener tu sesión del portal. No usamos cookies de publicidad ni rastreo de terceros sin tu consentimiento previo."
+  - id: tarjetas
+    title: "Cero Almacenamiento de Tarjetas Bancarias"
+    body: "EWB no almacena, procesa ni transmite datos de tarjetas bancarias en sus servidores. Todo cobro con tarjeta se procesa mediante pasarelas de pago certificadas. Los pagos por transferencia se concilian con la referencia que registras en el portal."
+  - id: campana
+    title: "Condiciones de Campaña y Mora"
+    body: "El desarrollo inicial de la Campaña Empresas Fundadoras es $0 bajo acuerdo de caso de éxito y exige el cumplimiento de las piezas promocionales pactadas. No cubre mensualidades de infraestructura/mantenimiento ni módulos a medida fuera del alcance V1.0. La falta de pago de la mensualidad genera mora y, tras el aviso formal, la suspensión del servicio hasta regularizar; los datos se conservan según el plan contratado."

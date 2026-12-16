@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { TitaniumSelect } from '../ui/TitaniumSelect';
 import { useEwbStore } from '../../context/EwbStoreContext';
+import { titaniumApi } from '../../services/titaniumApi';
 
 const CHAT_WALLPAPERS = [
   {
@@ -800,7 +801,25 @@ export const CorreoCrmPanel = ({ employees = [], externalEmails = [] }) => {
     } catch {}
   }, [emails]);
 
-  const allEmails = useMemo(() => [...externalEmails, ...emails], [externalEmails, emails]);
+  // Bandeja del Portal del Cliente EWB: leads (Discovery) + mensajes de clientes.
+  const [portalMails, setPortalMails] = useState([]);
+  useEffect(() => {
+    const token = localStorage.getItem('titanium_jwt_token');
+    if (!token) return undefined;
+    let alive = true;
+    const pull = () =>
+      titaniumApi.staffPortalInbox(token)
+        .then((r) => alive && setPortalMails(r.mails || []))
+        .catch(() => {});
+    pull();
+    const timer = setInterval(pull, 30000);
+    return () => { alive = false; clearInterval(timer); };
+  }, []);
+
+  const allEmails = useMemo(
+    () => [...portalMails, ...externalEmails, ...emails],
+    [portalMails, externalEmails, emails]
+  );
   const [folder, setFolder] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('ALL');

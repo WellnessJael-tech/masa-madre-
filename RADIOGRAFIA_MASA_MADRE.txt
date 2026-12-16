@@ -1,0 +1,349 @@
+﻿=== ARBOL DE MASA_MADRE ===
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\e2e
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\node_modules
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\prisma
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\public
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\scripts
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\vite-plugins
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.env
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.gitignore
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\CLAUDE.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\components.json
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docker-compose.yml
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\eslint.config.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\index.html
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\jsconfig.json
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\package-lock.json
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\package.json
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\playwright.config.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\prisma.config.ts
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\RADIOGRAFIA_MASA_MADRE.txt
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\README.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\setup.ps1
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\test.html
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\vite.config.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\accessibility
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\ecommerce
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\marketing
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\masa-madre
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\product-design
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\responsive-design
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\seo
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\testing
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\ui-ux
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\accessibility\SKILL.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\ecommerce\SKILL.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\marketing\SKILL.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\masa-madre\SKILL.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\product-design\SKILL.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\responsive-design\SKILL.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\seo\SKILL.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\testing\SKILL.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\.claude\skills\ui-ux\SKILL.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo-medical
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo\content
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo\blueprint.yaml
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo\BRIEF.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo\content\products
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo\content\categories.yaml
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo-medical\content
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo-medical\blueprint.yaml
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo-medical\BRIEF.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo-medical\content\products
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\clients\demo-medical\content\categories.yaml
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\architecture
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\audits
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\business
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\client-blueprints
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\design
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\modules
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\playbooks
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\README.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\architecture\ARCHITECTURE.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\architecture\DECISIONS.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\architecture\DELIVERY.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\architecture\PAYMENTS.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\architecture\SEASONAL-CAMPAIGNS.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\architecture\VERSIONING.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\audits\FUNCTIONAL-READINESS.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\business\ACADEMIA.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\business\DEMO-PRODUCTION.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\business\ENTREGA-CLIENTE.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\business\TIERS.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\client-blueprints\BLUEPRINT-FORMAT.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\design\BLUEPRINT-MANUAL.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\design\COMPONENTS.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\design\CREATING-A-CLIENT.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\design\DESIGN-CONTRACT.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\design\DESIGN-RULES.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\design\DESIGN-TO-CODE.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\design\README.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\design\SYSTEM-OVERVIEW.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\design\THEME-MANUAL.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\modules\MODULES.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\docs\playbooks\PROMPT-TEMPLATES.md
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\e2e\admin-catalog.spec.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\e2e\bulk-import.spec.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\e2e\checkout-contact.spec.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\e2e\checkout-flow.spec.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\e2e\footer.spec.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\e2e\modules.spec.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\e2e\product-detail.spec.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\e2e\search-delivery.spec.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\e2e\theme-derivation.spec.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\prisma\dev.db
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\prisma\schema.prisma
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\public\favicon.svg
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\scripts\adapters
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\scripts\validate-clients.mjs
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\scripts\adapters\content
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\scripts\adapters\delivery
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\scripts\adapters\payment
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\scripts\adapters\content\filesystem
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\scripts\adapters\delivery\own-delivery
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\scripts\adapters\delivery\pickup
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\scripts\adapters\payment\mock
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\index.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\backups
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\migrations
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\topologies
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\beartraps.json
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\query_history.json
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\soar_forensics.json
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\titanium_db.json
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\backups\TKT-BCK-92_cl-nica-abreu_2026-12-01T05-27-15-883Z.json
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\backups\TKT-BCK-93_cl-nica-abreu_2026-12-01T05-27-43-809Z.json
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\migrations\1796102861542_v2-indices-cliente.sql
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\topologies\banco-bhd-le-n
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\topologies\banco-bhd-leon
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\topologies\banco_bhd_leon
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\topologies\clinica-abreu
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\topologies\clinica_abreu
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\topologies\leon
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\topologies\sirena
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\topologies\supermercados-bravo
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\Servidor\data\topologies\supermercados_bravo
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\context
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\generated
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\lib
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\playground
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\services
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\themes
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\utils
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\index.css
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\main.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\themes.css
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\auth
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\layout
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\Titanium
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\ui
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\auth\TitaniumAuthGuard.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\layout\MainLayout.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\layout\Sidebar.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\AuditoriaYMotores.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\AutomationsPanel.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\CentroOperacionesYCarteras.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\ClientDirectory.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\ClientesEnterprise.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\ClientTopology.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\ComunicacionEnterprise.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\ContabilidadYFacturacion.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\CreadorProyectoCPMModal.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\EmpleadoModal.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\EmpleadosEnterprise.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\FacturacionYProtocolos.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\FortressDB.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\GestorMotoresCore.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\KanbanBoard.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\OverviewDashboard.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\PortafolioCommandCenter.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\PrismaDbaConsole.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\ProyectosCPMPanel.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\SentinelDefenseSOC.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\SentinelTopologyBuilder.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\SentinelWiresharkInspector.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\modules\UserProfileAndNotifications.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\Titanium\TitaniumDashboard.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\ui\button.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\ui\SystemStatusModal.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\components\ui\TitaniumSelect.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\context\EwbStoreContext.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\app
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\catalog
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\commerce
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\config
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\lib
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\ports
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\registry
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\routes
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\security
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\slots
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\app\pages
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\app\AppShell.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\app\BootGate.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\app\DemoBadge.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\app\ErrorBoundary.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\app\Layout.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\app\slots.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\catalog\components
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\catalog\getCatalog.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\catalog\parse.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\catalog\parse.test.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\catalog\schema.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\catalog\stockStatus.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\catalog\stockStatus.test.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\commerce\cart
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\commerce\checkout
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\commerce\money.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\commerce\money.test.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\config\blueprint
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\config\schema
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\config\adapters.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\config\boot.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\config\env.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\config\errors.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\config\mode.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\config\mode.test.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\config\runtime.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\config\theme.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\lib\slugify.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\lib\slugify.test.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\lib\whatsappLink.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\lib\whatsappLink.test.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\lib\yaml.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\ports\index.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\registry\catalog.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\registry\index.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\registry\load.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\registry\resolve.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\registry\resolve.test.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\routes\index.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\routes\registry.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\security\enterpriseProtocols.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\security\titaniumProtocols.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\slots\index.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\slots\registry.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\core\slots\Slot.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\generated\prisma
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\generated\prisma\internal
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\generated\prisma\models
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\generated\prisma\browser.ts
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\generated\prisma\client.ts
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\generated\prisma\commonInputTypes.ts
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\generated\prisma\enums.ts
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\generated\prisma\models.ts
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\generated\prisma\query_engine-windows.dll.node
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\lib\utils.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-catalog
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-content
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\whatsapp
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-catalog\adminApi.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-catalog\AdminAuthGate.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-catalog\AdminCatalogManager.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-catalog\AdminCatalogPage.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-catalog\BulkImportForm.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-catalog\index.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-catalog\module.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-catalog\ProductForm.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-catalog\useAdminAuth.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-content\index.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\admin-content\module.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\whatsapp\index.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\whatsapp\module.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\modules\whatsapp\WhatsAppButton.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\playground\main.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\playground\TestApp.jsx
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\services\titaniumApi.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\themes\demo-medical
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\themes\_base
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\themes\demo-medical\theme.css
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\themes\demo-medical\theme.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\themes\_base\theme.css
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\themes\_base\theme.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\src\utils\teseoEngine.js
+C:\Users\welln\OneDrive\Documents\Proyectos\masa-madre-\vite-plugins\admin-catalog-api.js
+
+=== CLAUDE.md ===
+# Masa Madre â€” Proyecto Core
+
+## Arquitectura
+- Modular y reutilizable
+- Mobile-first
+- Sistema de variables de diseÃ±o (colores, tipografÃ­as) separado del nÃºcleo
+- No modificar el nÃºcleo (CORE) sin necesidad real
+- Componentes independientes y desacoplados
+- No romper funcionalidades existentes al aÃ±adir features
+
+## Estructura
+
+```
+src/
+  core/            â†’ UNIVERSAL. Nunca especÃ­fico de un cliente.
+                     app (shell, routing, layout) Â· config Â· registry Â· slots
+                     ports (contratos) Â· commerce Â· catalog Â· ui Â· lib
+  modules/<id>/    â†’ OPCIONAL, activable desde el blueprint del cliente.
+  adapters/<port>/<proveedor>/
+                   â†’ Implementaciones de un puerto (pagos, delivery, analÃ­ticaâ€¦).
+  themes/<nombre>/ â†’ Identidad visual: tokens CSS. CERO lÃ³gica de negocio.
+  components/ui/   â†’ Primitivas shadcn (vendor, gestionadas por `npx shadcn add`).
+  lib/utils.js     â†’ `cn()`. Ruta exigida por shadcn.
+
+clients/<slug>/    â†’ UN CLIENTE = DATOS, no cÃ³digo.
+                     BRIEF.md (entrevista) Â· blueprint.yaml (config)
+                     content/ Â· assets/ Â· extensions/
+
+docs/              â†’ ver docs/README.md (Ã­ndice enrutador)
+```
+
+Detalle y justificaciÃ³n: `docs/architecture/ARCHITECTURE.md`.
+
+## Regla de dependencia (unidireccional)
+
+| Capa | Puede importar | No puede importar |
+|---|---|---|
+| `core/` | core, ports, components/ui | modules, adapters, themes, clients |
+| `modules/` | core, ports, components/ui | **otros modules**, adapters, clients |
+| `adapters/` | ports, SDK externo | core UI, modules, otros adapters |
+| `themes/` | nada (es CSS) | todo |
+| `clients/` | nada (son datos) | todo |
+
+El core nunca sabe quÃ© mÃ³dulos existen: los mÃ³dulos se enchufan en *slots* que el core declara.
+
+## Reglas de trabajo
+- Antes de tocar el core, confirmar que no rompe temas existentes
+- Cada cliente nuevo = un theme nuevo, nunca duplicar el core
+- Â¿Lo necesitan todos los clientes? SÃ­ â†’ core. Algunos â†’ mÃ³dulo. Uno solo â†’ extensiÃ³n.
+- Prohibido color literal (`#hex`, `rgb()`) en `core/`, `modules/` y `components/ui/`.
+  Solo utilidades semÃ¡nticas (`bg-primary`, `text-muted-foreground`).
+- Las decisiones arquitectÃ³nicas se registran en `docs/architecture/DECISIONS.md`.
+- Blueprint de cliente en YAML (ADR-0004).
+
+=== README.md ===
+# React + Vite
+
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+
+Currently, two official plugins are available:
+
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+
+## React Compiler
+
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+
+## Expanding the ESLint configuration
+
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
