@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "postbuild": "node scripts/spa-fallbacks.mjs",
     "preview": "vite preview",
     "prisma:studio": "npx prisma studio --port 5555 --browser none",
     "dev:all": "concurrently \"npm run dev\" \"npm run prisma:studio\""
