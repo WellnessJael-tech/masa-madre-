@@ -146,10 +146,13 @@ export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, 
       if (event.type === 'checkout.session.completed' && event.data?.object?.payment_status === 'paid') {
         const session = event.data.object;
         const intent = await prisma.paymentIntent.findUnique({ where: { id: String(session.metadata?.intentId || '') } });
-        if (intent && intent.status === 'CREADO') {
-          if (session.amount_total !== Math.round(intent.amountDop * 100)) {
+        // Reclamo atómico: un webhook duplicado/concurrente solo procesa una vez.
+        const claimed = intent ? (await prisma.paymentIntent.updateMany({ where: { id: intent.id, status: 'CREADO' }, data: { status: 'PROCESANDO' } })).count === 1 : false;
+        if (claimed) {
+          const expectedCurrency = (process.env.CARD_CURRENCY || 'dop').toLowerCase();
+          if (session.amount_total !== Math.round(intent.amountDop * 100) || String(session.currency || '').toLowerCase() !== expectedCurrency) {
             await prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: 'FALLIDO' } });
-            console.error(`[pagos] Monto no coincide para ${intent.id}: ${session.amount_total} vs ${Math.round(intent.amountDop * 100)}`);
+            console.error(`[pagos] Monto/moneda no coincide para ${intent.id}: ${session.amount_total} ${session.currency} vs ${Math.round(intent.amountDop * 100)} ${expectedCurrency}`);
           } else {
             const r = await confirmPaymentCore(intent.clientId, { amountDop: intent.amountDop, kind: intent.months > 1 ? 'ADELANTADO' : 'MENSUAL', months: intent.months, reference: `stripe:${session.payment_intent || session.id}`, bank: 'Tarjeta' });
             await prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: r.code === 200 ? 'PAGADO' : 'FALLIDO', paidAt: new Date() } });

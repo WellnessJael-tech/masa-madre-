@@ -1,7 +1,7 @@
 // src/context/EwbStoreContext.jsx
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
-const API_URL = 'http://localhost:4000/api';
+const API_URL = `${(import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')}/api`;
 
 // Sin clientes de demostración: la fuente de verdad es Prisma (GET /api/state).
 const FALLBACK_CLIENTS = [];

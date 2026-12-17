@@ -9,7 +9,7 @@ import { TitaniumSelect } from '../ui/TitaniumSelect';
 import { useEwbStore } from '../../context/EwbStoreContext';
 import { BackupLogPanel } from './AdminOperaciones';
 
-const API_BASE = 'http://localhost:4000/api';
+const API_BASE = `${(import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')}/api`;
 
 export const FortressDB = () => {
   const {
@@ -87,7 +87,7 @@ export const FortressDB = () => {
         usedGb: 18,
         defaultTable: 'Client',
         defaultQuery: 'SELECT id, name, rnc, monthlyFee, dbEngine FROM Client ORDER BY createdAt DESC;',
-        host: 'localhost:4000 · prisma/dev.db'
+        host: (import.meta.env.VITE_API_URL || 'localhost:4000').replace(/^https?:\/\//, '')
       }
     ];
 

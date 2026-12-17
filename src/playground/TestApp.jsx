@@ -20,8 +20,8 @@ import {
 
 function TitaniumLoginGate() {
   const { login, backendConnected } = useEwbStore();
-  const [email, setEmail] = useState('w.perez@telecom.do');
-  const [password, setPassword] = useState('Titanium2026!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -102,7 +102,7 @@ function TitaniumLoginGate() {
               <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
               <div>
                 <strong className="block">Error de Autenticación</strong>
-                <span>{error}. Verifica que `node Servidor/index.js` esté encendido en el puerto 4000.</span>
+                <span>{error}. Verifica que el servidor esté en línea y que VITE_API_URL apunte a él.</span>
               </div>
             </div>
           )}
@@ -116,13 +116,6 @@ function TitaniumLoginGate() {
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
-
-        <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
-          <span>Credencial Admin Sembrada:</span>
-          <code className="font-mono text-slate-300 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
-            w.perez@telecom.do
-          </code>
-        </div>
       </div>
     </div>
   );
@@ -258,10 +251,10 @@ const handleSelectTheme = (nextTheme) => {
                   ? 'bg-sky-500/10 border-sky-500/30 text-sky-300'
                   : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
               }`}
-              title={backendConnected ? 'Conectado a Prisma SQLite (localhost:4000)' : 'Respaldo Local Activo'}
+              title={backendConnected ? `Conectado al servidor (${(import.meta.env.VITE_API_URL || 'localhost:4000').replace(/^https?:\/\//, '')})` : 'Servidor no disponible'}
             >
               {backendConnected ? <Database className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-              {backendConnected ? 'DB Sync' : 'Local'}
+              {backendConnected ? 'Servidor OK' : 'Sin conexión'}
             </span>
 
             <div className="relative flex-1">

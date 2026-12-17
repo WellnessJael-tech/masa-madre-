@@ -270,17 +270,20 @@ async function purgeFakeClients() {
 
 // ==================== SEED INICIAL DE BASE DE DATOS REAL (SQLITE + PRISMA) ====================
 async function seedDatabaseIfEmpty() {
-  const adminExists = await prisma.user.findUnique({ where: { email: 'w.perez@telecom.do' } });
-  if (!adminExists) {
-    const hashedPassword = await bcrypt.hash('Titanium2026!', 10);
-    await prisma.user.create({
-      data: {
-        email: 'w.perez@telecom.do',
-        name: 'Wellington Pérez',
-        password: hashedPassword,
-        role: 'ADMIN'
-      }
+  // Admin permanente desde variables de entorno (sin contraseñas en git). Upsert: no toca otros datos.
+  const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const adminPassword = String(process.env.ADMIN_PASSWORD || '');
+  if (adminEmail && adminPassword) {
+    const password = await bcrypt.hash(adminPassword, 10);
+    const name = String(process.env.ADMIN_NAME || '').trim() || 'Administrador';
+    await prisma.user.upsert({
+      where: { email: adminEmail },
+      update: { password, role: 'ADMIN', name },
+      create: { email: adminEmail, name, password, role: 'ADMIN' }
     });
+    console.log('[admin] Cuenta administradora sincronizada:', adminEmail);
+  } else if ((await prisma.user.count()) === 0) {
+    console.warn('[admin] No hay usuarios. Define ADMIN_EMAIL y ADMIN_PASSWORD para crear el administrador.');
   }
 
   await purgeFakeClients();

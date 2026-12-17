@@ -8,8 +8,8 @@ import {
 
 export function TitaniumAuthGuard({ children }) {
   const { authUser, login, logout, backendConnected } = useEwbStore();
-  const [email, setEmail] = useState('w.perez@telecom.do');
-  const [password, setPassword] = useState('Titanium2026!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -103,13 +103,6 @@ export function TitaniumAuthGuard({ children }) {
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-
-          <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500">
-            <span>Credencial Admin:</span>
-            <code className="font-mono text-slate-300 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
-              w.perez@telecom.do
-            </code>
-          </div>
         </div>
       </div>
     );

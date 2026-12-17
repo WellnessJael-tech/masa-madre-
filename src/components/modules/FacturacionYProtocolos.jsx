@@ -186,7 +186,7 @@ export const FacturacionNominaPanel = ({
     };
 
     try {
-      const res = await fetch('http://localhost:4000/api/payroll/process', {
+      const res = await fetch(`${(import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')}/api/payroll/process`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
