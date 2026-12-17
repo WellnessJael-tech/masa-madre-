@@ -2,6 +2,13 @@
 // En producción (Amplify) define VITE_API_URL con la URL pública del backend, sin "/api" final.
 const API_BASE = `${(import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')}/api`;
 
+async function requestText(path, token) {
+  const res = await fetch(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const text = await res.text();
+  if (!res.ok) { let m = 'No se pudo completar la solicitud.'; try { m = JSON.parse(text).error || m; } catch { /* html */ } throw new Error(m); }
+  return text;
+}
+
 async function request(path, { method = 'GET', body, token } = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
     method,
@@ -84,4 +91,22 @@ export const titaniumApi = {
   runTeseoCycle: (token) => request('/teseo/run', { method: 'POST', token }),
   verifyLedger: (token) => request('/ledger/verify', { token }),
   backupLogs: (token) => request('/fortress/backup-logs', { token }),
+
+  // ── Cotizaciones (EWB /cotizar) y facturación del portal ────────────────
+  createQuote: (token, data) => request('/quotes', { method: 'POST', body: data, token }),
+  portalQuotes: (token) => request('/portal/quotes', { token }),
+  portalBilling: (token) => request('/portal/billing', { token }),
+  portalBillingQuote: (token, months) => request(`/portal/billing/quote?months=${months}`, { token }),
+  portalPayCard: (token, months) => request('/portal/pay/card', { method: 'POST', body: { months }, token }),
+  portalPayTransfer: (token, data) => request('/portal/pay/transfer', { method: 'POST', body: data, token }),
+  portalReceiptHtml: (token, id) => requestText(`/portal/payments/${id}/receipt`, token),
+
+  // ── CRM de cotizaciones (Titanium) ──────────────────────────────────────
+  quotesList: (token) => request('/quotes', { token }),
+  quoteDetail: (token, id) => request(`/quotes/${id}`, { token }),
+  quoteSetStatus: (token, id, status) => request(`/quotes/${id}/status`, { method: 'PATCH', body: { status }, token }),
+  quoteSaveProposals: (token, id, proposals) => request(`/quotes/${id}/proposals`, { method: 'PUT', body: { proposals }, token }),
+  quoteProposalHtml: (token, id) => requestText(`/quotes/${id}/proposal.html`, token),
+  quoteDriveSync: (token, id) => request(`/quotes/${id}/drive-sync`, { method: 'POST', token }),
+  quoteAssignPlan: (token, id, data) => request(`/quotes/${id}/assign-plan`, { method: 'POST', body: data, token }),
 };

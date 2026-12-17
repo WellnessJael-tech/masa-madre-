@@ -1,4 +1,5 @@
 // Servidor/index.js
+import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
 import fs from 'fs';
@@ -14,9 +15,13 @@ import { MongoClient } from 'mongodb';
 import { PrismaClient } from '@prisma/client';
 import { addMonths, monthOf } from '../src/utils/teseoEngine.js';
 import { registerPortalRoutes } from './portalRoutes.js';
+import { registerQuoteRoutes } from './quotesRoutes.js';
+import { registerBillingRoutes } from './billingRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+// Secretos en .env.local (ignorado por git); .env solo trae selectores públicos.
+dotenv.config({ path: [path.join(__dirname, '..', '.env.local'), path.join(__dirname, '..', '.env')] });
 const prisma = new PrismaClient();
 const app = express();
 
@@ -24,7 +29,8 @@ const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET || 'titanium_core_sentinel_jwt_secret_2026';
 
 app.use(cors());
-app.use(express.json({ limit: '25mb' }));
+// rawBody solo para el webhook de pagos: la firma se verifica sobre los bytes exactos.
+app.use(express.json({ limit: '25mb', verify: (req, res, buf) => { if (req.originalUrl.startsWith('/api/webhooks/stripe')) req.rawBody = buf; } }));
 
 // DIRECTORIOS DE PERSISTENCIA FORENSE, BEAR TRAPS, TOPOLOGÍAS, BACKUPS Y MIGRACIONES
 const DATA_DIR = path.join(__dirname, 'data');
@@ -279,7 +285,8 @@ async function seedDatabaseIfEmpty() {
 
   await purgeFakeClients();
 
-  // Tablas reales por cliente/motor para demostración en vivo
+  // Tablas SQLite de demostración (solo con ENABLE_DEMO_TABLES=1; no existen en PostgreSQL).
+  if (process.env.ENABLE_DEMO_TABLES === '1') {
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS bhd_transacciones_pg (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -310,6 +317,7 @@ async function seedDatabaseIfEmpty() {
       fecha_ingreso TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);
+  }
   const empCount = await prisma.employee.count();
   if (empCount === 0) {
     await prisma.employee.createMany({
@@ -1299,7 +1307,10 @@ app.delete('/api/dba/:model/:id', authenticateToken, requireDbaRole, async (req,
 });
 
 // ==================== 99. PORTAL, LEADS, TESEO, SENTINEL, FORTRESS (ver portalRoutes.js) ====================
-const { runTeseoCycle } = registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRET });
+const portal = registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRET });
+const { runTeseoCycle } = portal;
+registerQuoteRoutes({ app, prisma, authenticateToken, ...portal });
+registerBillingRoutes({ app, prisma, ...portal });
 
 seedDatabaseIfEmpty()
   .then(() => {

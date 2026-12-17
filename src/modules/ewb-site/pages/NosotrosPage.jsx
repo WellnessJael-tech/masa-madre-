@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { EwbLayout } from '../EwbLayout.jsx';
 import { EwbCircularSeal, ArchitecturalCrosshairs } from '../EwbBrandKit.jsx';
-import { getWhatsAppHref, getSiteConfig } from '../state.js';
+import { getWhatsAppHref, getWhatsAppDisplay } from '../state.js';
 
 const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '');
 
@@ -42,31 +42,32 @@ export function NosotrosPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const cfg = getSiteConfig();
+
+  const [submitError, setSubmitError] = useState('');
 
   async function handleSubmit(e) {
     e.preventDefault();
     setSubmitting(true);
+    setSubmitError('');
+    const location =
+      meetingMode === 'presencial'
+        ? `${venueType}${venueName ? ` — ${venueName}` : ''}`
+        : 'Sesión Virtual (1 hora)';
     try {
-      await fetch(`${API_BASE}/api/leads`, {
+      const res = await fetch(`${API_BASE}/api/leads/audit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          ...form,
-          meetingMode,
-          meetingDate,
-          meetingTime,
-          meetingLocation:
-            meetingMode === 'presencial'
-              ? `${venueType}${venueName ? ` — ${venueName}` : ''}`
-              : 'Sesión Virtual (1 hora)',
+          name: form.name, company: form.company, email: form.email, phone: form.phone, interest: form.interest,
+          need: `${form.notes}\n\nReunión (${meetingMode}): ${meetingDate} ${meetingTime} — ${location}`,
         }),
       });
-    } catch {
-      // fallback local
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'No se pudo enviar.');
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(err.message || 'No se pudo enviar. Intenta de nuevo o escríbenos por WhatsApp.');
     } finally {
       setSubmitting(false);
-      setSubmitted(true);
     }
   }
 
@@ -89,7 +90,7 @@ export function NosotrosPage() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-8 space-y-4">
             <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-[#1D4ED8]">
-              <Building2 className="w-4 h-4" /> Sobre EWB SYSTEMS · WhatsApp Oficial: {cfg.whatsappDisplay}
+              <Building2 className="w-4 h-4" /> Sobre EWB SYSTEMS · WhatsApp Oficial: {getWhatsAppDisplay() || "número no configurado"}
             </div>
             <h1 className="text-3xl sm:text-5xl font-black text-[#0B132B] leading-tight">
               Ingeniería de software con estándar corporativo y operación transparente.
@@ -128,11 +129,14 @@ export function NosotrosPage() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#10B981] text-[#0B132B] text-xs font-extrabold shadow-md"
                 >
-                  <MessageCircle className="w-4 h-4" /> Confirmar en WhatsApp ({cfg.whatsappDisplay})
+                  <MessageCircle className="w-4 h-4" /> Confirmar en WhatsApp ({getWhatsAppDisplay() || "número no configurado"})
                 </a>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {submitError && (
+                  <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">{submitError}</div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Nombre Completo *</label>

@@ -3,8 +3,10 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// PRODUCCIÓN (PostgreSQL): cambiar `provider` a "postgresql" y DATABASE_URL a la URL de Postgres.
+// Ver docs/architecture/PRODUCCION.md. El esquema no usa nada específico de SQLite.
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -45,12 +47,17 @@ model Client {
   uptimeStatus    String   @default("UP")        // UP | DOWN (webhook Sentinel)
   lastDownAt      DateTime?
 
+  paymentMethod   String   @default("AMBOS")      // TARJETA | TRANSFERENCIA | AMBOS
+
   accounts      UserAccount[]
+  quotes        Quote[]
+  paymentIntents PaymentIntent[]
   subscriptions ServiceSubscription[]
   payments      PaymentRecord[]
   backupLogs    BackupLog[]
   messages      SupportMessage[]
 }
+
 
 // Cuenta de cliente del Storefront / Portal (distinta de User = staff).
 model UserAccount {
@@ -64,6 +71,7 @@ model UserAccount {
   client    Client?  @relation(fields: [clientId], references: [id])
   createdAt DateTime @default(now())
   messages  SupportMessage[]
+  quotes    Quote[]
 }
 
 model ServiceSubscription {
@@ -215,4 +223,78 @@ model SentinelIncident {
   resolution String
   status     String   @default("RESUELTO")
   createdAt  DateTime @default(now())
+}
+
+// Solicitud de cotización enviada desde EWB (/cotizar), ligada a la cuenta del cliente.
+model Quote {
+  id              String   @id @default(cuid())
+  code            String   @unique          // COT-2026-0001
+  accountId       String?
+  account         UserAccount? @relation(fields: [accountId], references: [id])
+  clientId        String?
+  client          Client?  @relation(fields: [clientId], references: [id])
+  fullName        String
+  phone           String
+  email           String
+  company         String
+  location        String   @default("")
+  industry        String   @default("")
+  branches        Int      @default(1)
+  usersCount      Int      @default(1)
+  painPoints      String   @default("")
+  wishes          String   @default("")
+  description     String   @default("")
+  planInterest    String   @default("")
+  wantsMeeting    Boolean  @default(false)
+  meetingDate     String?
+  meetingTime     String?
+  meetingPlatform String?                   // Meet | Zoom | WhatsApp
+  status          String   @default("NUEVA") // NUEVA | EN_PROPUESTA | PROYECTO | ACTIVA | RECHAZADA
+  driveUrl        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  proposals       Proposal[]
+}
+
+model Proposal {
+  id         String   @id @default(cuid())
+  quoteId    String
+  quote      Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  title      String
+  scope      String   @default("")
+  items      String   @default("[]")        // JSON: [{concept, oneTimeDop, monthlyDop}]
+  oneTimeDop Float    @default(0)
+  monthlyDop Float    @default(0)
+  notes      String   @default("")
+  status     String   @default("BORRADOR")  // BORRADOR | ENVIADA | ACEPTADA
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// Intento de pago con tarjeta: el monto lo fija SIEMPRE el servidor.
+model PaymentIntent {
+  id          String   @id @default(cuid())
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id])
+  amountDop   Float
+  moraDop     Float    @default(0)
+  months      Int
+  provider    String   @default("stripe")
+  providerRef String?
+  status      String   @default("CREADO")   // CREADO | PAGADO | FALLIDO
+  createdAt   DateTime @default(now())
+  paidAt      DateTime?
+}
+
+// Bitácora de avisos por WhatsApp (Cloud API). Sin credenciales queda PENDIENTE_CREDENCIALES.
+model WhatsAppOutbox {
+  id        String   @id @default(cuid())
+  audience  String   // CLIENTE | DUENO
+  toNumber  String
+  body      String
+  status    String   // ENVIADO | FALLIDO | PENDIENTE_CREDENCIALES
+  error     String   @default("")
+  quoteId   String?
+  createdAt DateTime @default(now())
 }

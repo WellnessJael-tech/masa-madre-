@@ -78,6 +78,17 @@ export const ResumenCobros = () => {
     } catch (err) { setMsg(err.message); }
   };
 
+  const confirmTransfer = async (m) => {
+    let d = {};
+    try { d = JSON.parse(m.body); } catch { /* ignore */ }
+    if (!m.clientId || !(d.amount > 0)) return setMsg('La transferencia no trae un monto válido.');
+    try {
+      await titaniumApi.confirmPayment(getToken(), { clientId: m.clientId, amountDop: d.amount, kind: 'TRANSFERENCIA', months: d.months, reference: d.reference, bank: d.bank, messageId: m.id });
+      setMsg(`Transferencia ${d.reference} confirmada y aplicada.`);
+      reload();
+    } catch (err) { setMsg(err.message); }
+  };
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -123,6 +134,7 @@ export const ResumenCobros = () => {
               <div className="mt-2 flex gap-2">
                 <input className={inputCls} placeholder="Responder…" value={reply[m.id] || ''} onChange={(e) => setReply((r) => ({ ...r, [m.id]: e.target.value }))} />
                 <button type="button" onClick={() => answer(m)} className="rounded-md bg-sky-600 px-2 text-white" aria-label="Enviar respuesta"><Send className="h-3.5 w-3.5" /></button>
+                {m.kind === 'TRANSFERENCIA' && <button type="button" onClick={() => confirmTransfer(m)} className="rounded-md bg-emerald-600 px-2 text-[11px] font-bold text-white">Confirmar pago</button>}
                 <button type="button" onClick={async () => { await titaniumApi.markMessageHandled(getToken(), m.id); reload(); }} className="rounded-md border border-slate-700 px-2 text-[11px] text-slate-300">Atendido</button>
               </div>
             </li>

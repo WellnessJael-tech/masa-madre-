@@ -1,7 +1,7 @@
 ﻿import React from 'react';
-import { Rocket, CheckCircle2, Megaphone, Award, ArrowRight, MessageCircle } from 'lucide-react';
+import { Rocket, CheckCircle2, Megaphone, Award, ArrowRight } from 'lucide-react';
 import { EwbLayout, EwbLink } from '../EwbLayout.jsx';
-import { getCampaign, getWhatsAppHref } from '../state.js';
+import { getCampaign } from '../state.js';
 
 export function CampanaPage() {
   const campaign = getCampaign();
@@ -73,14 +73,12 @@ export function CampanaPage() {
               </p>
             </div>
             <div className="lg:col-span-4 flex flex-col gap-3">
-              <a
-                href={getWhatsAppHref('Hola EWB SYSTEMS, quiero postular mi empresa a uno de los cupos disponibles de la Campaña Empresas Fundadoras.')}
-                target="_blank"
-                rel="noreferrer"
+              <EwbLink
+              to="/cotizar?plan=Campa%C3%B1a%20Fundadores"
                 className="w-full py-3.5 px-5 rounded-xl bg-[#10B981] hover:bg-emerald-500 text-[#0B132B] font-extrabold text-xs sm:text-sm text-center inline-flex items-center justify-center gap-2"
               >
-                <MessageCircle className="w-4 h-4" /> Postular por WhatsApp
-              </a>
+                <Rocket className="w-4 h-4" /> Postular y Cotizar
+              </EwbLink>
               <EwbLink
                 to="/nosotros"
                 className="w-full py-3 px-5 rounded-xl border border-slate-700 hover:border-white text-white font-bold text-xs sm:text-sm text-center inline-flex items-center justify-center gap-2"

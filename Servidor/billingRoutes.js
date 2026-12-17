@@ -1,0 +1,181 @@
+// Servidor/billingRoutes.js — facturación del portal: estado, pago con tarjeta (Stripe Checkout) y transferencias.
+// Seguridad: el frontend NUNCA envía montos ni datos de tarjeta. El servidor calcula el total desde la mensualidad
+// del cliente, la tarjeta se captura en la página alojada de la pasarela y el pago solo se acredita por webhook firmado.
+import crypto from 'crypto';
+import { evaluateBilling, addMonths, monthIndex, monthOf } from '../src/utils/teseoEngine.js';
+import { buildSchedule } from './quotesRoutes.js';
+
+const round2 = (n) => Math.round(n * 100) / 100;
+const STRIPE_API = 'https://api.stripe.com/v1';
+export const cardConfigured = () => Boolean(process.env.STRIPE_SECRET_KEY);
+
+/** Precio autoritativo de pagar N meses. */
+export function priceFor(client, months) {
+  const today = new Date();
+  const base = { ...client, paidThroughMonth: client.paidThroughMonth || addMonths(monthOf(today), -1) };
+  const ev = evaluateBilling(base, today);
+  const pendingThroughCurrent = Math.max(0, monthIndex(monthOf(today)) - monthIndex(base.paidThroughMonth));
+  const minMonths = ev.monthsOverdue > 0 ? ev.monthsOverdue : 1;
+  const defaultMonths = Math.max(minMonths, pendingThroughCurrent || 1);
+  const n = Number.isInteger(months) ? months : defaultMonths;
+  const moraDop = ev.monthsOverdue > 0 ? ev.moraDop : 0;
+  return {
+    ev, minMonths, defaultMonths, maxMonths: 24, pendingThroughCurrent, months: n,
+    valid: n >= minMonths && n <= 24,
+    subtotalDop: round2(n * client.monthlyFee), moraDop, totalDop: round2(n * client.monthlyFee + moraDop),
+    periodFrom: addMonths(base.paidThroughMonth, 1), periodTo: addMonths(base.paidThroughMonth, n)
+  };
+}
+
+function verifyStripeSignature(raw, header, secret) {
+  if (!raw || !header || !secret) return false;
+  const parts = Object.fromEntries(String(header).split(',').map((kv) => kv.split('=')));
+  const t = Number(parts.t);
+  if (!t || Math.abs(Date.now() / 1000 - t) > 300) return false;
+  const expected = crypto.createHmac('sha256', secret).update(`${parts.t}.${raw.toString('utf8')}`).digest('hex');
+  const a = Buffer.from(expected);
+  const b = Buffer.from(String(parts.v1 || ''));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, addMessage, confirmPaymentCore, rateLimit, sendErr }) {
+  const loadClient = async (req) => {
+    const a = await portalAccount(req);
+    const c = a?.clientId ? await prisma.client.findUnique({ where: { id: a.clientId } }) : null;
+    return { account: a, client: c, active: Boolean(c && ['ACTIVO', 'SUSPENSION'].includes(c.status) && c.monthlyFee > 0) };
+  };
+  const monthsParam = (v) => { const n = Number(v); return Number.isInteger(n) ? n : undefined; };
+
+  app.get('/api/portal/billing', authPortal, async (req, res) => {
+    try {
+      const { client, active } = await loadClient(req);
+      if (!active) return res.json({ ok: true, active: false });
+      const p = priceFor(client);
+      const [payments, pending] = await Promise.all([
+        prisma.paymentRecord.findMany({ where: { clientId: client.id }, orderBy: { createdAt: 'desc' }, take: 60 }),
+        prisma.supportMessage.findMany({ where: { clientId: client.id, kind: 'TRANSFERENCIA', handled: false }, orderBy: { createdAt: 'desc' } })
+      ]);
+      const thisMonth = monthOf(new Date());
+      res.json({
+        ok: true, active: true,
+        client: { name: client.name, planName: client.planName, planColor: client.planColor, monthlyFee: client.monthlyFee, billingDay: client.billingDay, paymentMethod: client.paymentMethod, paidThroughMonth: client.paidThroughMonth, billingStatus: client.billingStatus },
+        currentMonth: thisMonth, currentMonthPaid: monthIndex(client.paidThroughMonth) >= monthIndex(thisMonth),
+        state: p.ev.state, monthsOverdue: p.ev.monthsOverdue, moraDop: p.moraDop, balanceDop: p.ev.balanceDop,
+        minMonths: p.minMonths, defaultMonths: p.defaultMonths, maxMonths: p.maxMonths,
+        methods: { card: cardConfigured() && client.paymentMethod !== 'TRANSFERENCIA', cardConfigured: cardConfigured(), transfer: client.paymentMethod !== 'TARJETA' },
+        bank: process.env.BANK_ACCOUNT ? { bank: process.env.BANK_NAME || '', holder: process.env.BANK_HOLDER || '', accountNumber: process.env.BANK_ACCOUNT, accountType: process.env.BANK_ACCOUNT_TYPE || '' } : null,
+        transferCode: `EWB-${client.id.slice(-5).toUpperCase()}`,
+        history: [
+          ...pending.map((m) => { let d = {}; try { d = JSON.parse(m.body); } catch { /* ignore */ } return { id: m.id, date: m.createdAt, periodFrom: null, periodTo: null, amountDop: d.amount || 0, kind: 'TRANSFERENCIA', reference: d.reference || '', status: 'POR_VERIFICAR', receipt: false }; }),
+          ...payments.map((x) => ({ id: x.id, date: x.createdAt, periodFrom: x.periodFrom, periodTo: x.periodTo, amountDop: x.amountDop, kind: x.kind, reference: x.reference, status: 'CONFIRMADO', receipt: true }))
+        ],
+        schedule: buildSchedule(client)
+      });
+    } catch (err) { sendErr(res, err); }
+  });
+
+  app.get('/api/portal/billing/quote', authPortal, async (req, res) => {
+    try {
+      const { client, active } = await loadClient(req);
+      if (!active) return res.status(400).json({ error: 'No tienes un plan activo.' });
+      const p = priceFor(client, monthsParam(req.query.months));
+      if (!p.valid) return res.status(400).json({ error: `Elige entre ${p.minMonths} y ${p.maxMonths} meses.` });
+      res.json({ ok: true, months: p.months, subtotalDop: p.subtotalDop, moraDop: p.moraDop, totalDop: p.totalDop, periodFrom: p.periodFrom, periodTo: p.periodTo });
+    } catch (err) { sendErr(res, err); }
+  });
+
+  // Transferencia: el monto lo fija el servidor; el cliente solo informa referencia y banco.
+  app.post('/api/portal/pay/transfer', authPortal, rateLimit(15, 600000), async (req, res) => {
+    try {
+      const { account, client, active } = await loadClient(req);
+      if (!active) return res.status(400).json({ error: 'No tienes un plan activo.' });
+      if (client.paymentMethod === 'TARJETA') return res.status(400).json({ error: 'Tu plan solo admite pago con tarjeta.' });
+      const reference = String(req.body.reference ?? '').trim().slice(0, 80);
+      if (!reference) return res.status(400).json({ error: 'Indica la referencia de la transferencia.' });
+      const p = priceFor(client, monthsParam(req.body.months));
+      if (!p.valid) return res.status(400).json({ error: `Elige entre ${p.minMonths} y ${p.maxMonths} meses.` });
+      const payload = { reference, amount: p.totalDop, months: p.months, bank: String(req.body.bank ?? '').trim().slice(0, 80), periodTo: p.periodTo };
+      const m = await addMessage({ clientId: client.id, accountId: account.id, direction: 'CLIENTE', kind: 'TRANSFERENCIA', subject: `Transferencia ref. ${reference}`, body: JSON.stringify(payload) });
+      res.json({ ok: true, transfer: { id: m.id, ...payload, status: 'POR_VERIFICAR' } });
+    } catch (err) { sendErr(res, err); }
+  });
+
+  // Tarjeta: sesión de Stripe Checkout (la tarjeta nunca toca este servidor ni el frontend).
+  app.post('/api/portal/pay/card', authPortal, rateLimit(15, 600000), async (req, res) => {
+    try {
+      if (!cardConfigured()) return res.status(503).json({ configured: false, error: 'El pago con tarjeta aún no está habilitado. Usa transferencia bancaria.' });
+      const { account, client, active } = await loadClient(req);
+      if (!active) return res.status(400).json({ error: 'No tienes un plan activo.' });
+      if (client.paymentMethod === 'TRANSFERENCIA') return res.status(400).json({ error: 'Tu plan solo admite transferencia.' });
+      const p = priceFor(client, monthsParam(req.body.months));
+      if (!p.valid) return res.status(400).json({ error: `Elige entre ${p.minMonths} y ${p.maxMonths} meses.` });
+
+      const intent = await prisma.paymentIntent.create({ data: { clientId: client.id, amountDop: p.totalDop, moraDop: p.moraDop, months: p.months } });
+      const base = (process.env.APP_PUBLIC_URL || 'http://localhost:5173').replace(/\/$/, '');
+      const currency = (process.env.CARD_CURRENCY || 'dop').toLowerCase();
+      const form = new URLSearchParams({
+        mode: 'payment', client_reference_id: intent.id, customer_email: account.email,
+        success_url: `${base}/portal?pago=ok`, cancel_url: `${base}/portal?pago=cancelado`,
+        'metadata[intentId]': intent.id,
+        'line_items[0][quantity]': '1',
+        'line_items[0][price_data][currency]': currency,
+        'line_items[0][price_data][unit_amount]': String(Math.round(p.totalDop * 100)),
+        'line_items[0][price_data][product_data][name]': `${client.planName} — ${p.months} mes(es) (${p.periodFrom} a ${p.periodTo})`
+      });
+      const r = await fetch(`${STRIPE_API}/checkout/sessions`, {
+        method: 'POST', body: form, signal: AbortSignal.timeout(12000),
+        headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': intent.id }
+      });
+      const data = await r.json();
+      if (!r.ok) {
+        await prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: 'FALLIDO' } });
+        return res.status(502).json({ error: `Pasarela: ${data.error?.message || 'no se pudo iniciar el pago.'}` });
+      }
+      await prisma.paymentIntent.update({ where: { id: intent.id }, data: { providerRef: data.id } });
+      res.json({ ok: true, url: data.url, totalDop: p.totalDop, months: p.months });
+    } catch (err) { sendErr(res, err); }
+  });
+
+  // Webhook firmado: único camino por el que un pago con tarjeta se acredita.
+  app.post('/api/webhooks/stripe', async (req, res) => {
+    try {
+      if (!verifyStripeSignature(req.rawBody, req.headers['stripe-signature'], process.env.STRIPE_WEBHOOK_SECRET)) {
+        return res.status(400).json({ error: 'Firma inválida' });
+      }
+      const event = req.body;
+      if (event.type === 'checkout.session.completed' && event.data?.object?.payment_status === 'paid') {
+        const session = event.data.object;
+        const intent = await prisma.paymentIntent.findUnique({ where: { id: String(session.metadata?.intentId || '') } });
+        if (intent && intent.status === 'CREADO') {
+          if (session.amount_total !== Math.round(intent.amountDop * 100)) {
+            await prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: 'FALLIDO' } });
+            console.error(`[pagos] Monto no coincide para ${intent.id}: ${session.amount_total} vs ${Math.round(intent.amountDop * 100)}`);
+          } else {
+            const r = await confirmPaymentCore(intent.clientId, { amountDop: intent.amountDop, kind: intent.months > 1 ? 'ADELANTADO' : 'MENSUAL', months: intent.months, reference: `stripe:${session.payment_intent || session.id}`, bank: 'Tarjeta' });
+            await prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: r.code === 200 ? 'PAGADO' : 'FALLIDO', paidAt: new Date() } });
+            if (r.code !== 200) console.error('[pagos] confirmación falló:', r.body);
+          }
+        }
+      }
+      res.json({ received: true });
+    } catch (err) { sendErr(res, err); }
+  });
+
+  // Comprobante imprimible de un pago confirmado.
+  app.get('/api/portal/payments/:id/receipt', authPortal, async (req, res) => {
+    try {
+      const { client } = await loadClient(req);
+      const p = client && await prisma.paymentRecord.findFirst({ where: { id: req.params.id, clientId: client.id } });
+      if (!p) return res.status(404).json({ error: 'Comprobante no encontrado.' });
+      const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      res.type('html').send(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Comprobante ${esc(p.id)}</title>
+<style>body{font-family:Arial,sans-serif;color:#0B132B;max-width:640px;margin:40px auto}h1{color:#1D4ED8}td{padding:6px 0;border-bottom:1px solid #e2e8f0}.h{font-size:11px;color:#475569;word-break:break-all}</style></head><body>
+<h1>EWB — Comprobante de pago</h1><table width="100%">
+<tr><td>Cliente</td><td>${esc(client.name)}</td></tr><tr><td>Plan</td><td>${esc(client.planName)}</td></tr>
+<tr><td>Período</td><td>${esc(p.periodFrom)} a ${esc(p.periodTo)} (${p.monthsCovered} mes/es)</td></tr>
+<tr><td>Monto</td><td><b>RD$ ${p.amountDop.toLocaleString('es-DO')}</b></td></tr><tr><td>Método</td><td>${esc(p.kind)}</td></tr>
+<tr><td>Referencia</td><td>${esc(p.reference)}</td></tr><tr><td>Fecha</td><td>${new Date(p.createdAt).toLocaleString('es-DO')}</td></tr></table>
+<p class="h">Sello SHA-256: ${esc(p.hash)}</p></body></html>`);
+    } catch (err) { sendErr(res, err); }
+  });
+}

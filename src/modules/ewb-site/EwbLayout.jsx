@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { Menu, X, User, ArrowUpRight, MessageCircle, Rocket } from 'lucide-react';
+import { Menu, X, User, ArrowUpRight, MessageCircle, Rocket, ClipboardList } from 'lucide-react';
 import { EwbLogo } from './EwbBrandKit.jsx';
 import { getWhatsAppHref, isCampaignActive } from './state.js';
 import '../../themes/ewb/theme.css';
@@ -106,6 +106,12 @@ export function EwbLayout({ children }) {
 
           <div className="hidden sm:flex items-center gap-3">
             <EwbLink
+              to="/cotizar"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-extrabold bg-[#10B981] hover:bg-emerald-500 text-[#0B132B] shadow-sm transition-all"
+            >
+              <ClipboardList className="w-4 h-4" /> Cotizar
+            </EwbLink>
+            <EwbLink
               to="/portal"
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border transition-all ${
                 currentPath === '/portal'
@@ -146,6 +152,13 @@ export function EwbLayout({ children }) {
                 </EwbLink>
               );
             })}
+            <EwbLink
+              to="/cotizar"
+              onClick={() => setMobileOpen(false)}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#10B981] text-[#0B132B] font-extrabold text-sm"
+            >
+              <ClipboardList className="w-4 h-4" /> Cotizar mi proyecto
+            </EwbLink>
             <div className="pt-2 border-t border-slate-100">
               <EwbLink
                 to="/portal"

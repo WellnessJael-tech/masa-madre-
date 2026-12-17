@@ -3,7 +3,6 @@ import {
   Download, CheckCircle2, XCircle, ArrowRight, Sparkles, TrendingUp, MessageCircle, Server
 } from 'lucide-react';
 import { EwbLayout, EwbLink } from '../EwbLayout.jsx';
-import { getWhatsAppHref } from '../state.js';
 
 const CORE_PRODUCTS = [
   {
@@ -273,14 +272,12 @@ ${MICRO_MAINTENANCE_POINTS.map(m => `<tr><td><strong>${m.task}</strong></td><td>
                   <span className="text-[11px] font-bold text-slate-500">
                     Código fuente libre a los {prod.releaseMonths} meses
                   </span>
-                  <a
-                    href={getWhatsAppHref(`Hola EWB, quiero cotizar un producto nivel ${prod.code} (${prod.name}).`)}
-                    target="_blank"
-                    rel="noreferrer"
+                  <EwbLink
+              to={`/cotizar?producto=${encodeURIComponent(`${prod.code} — ${prod.name}`)}`}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B132B] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-bold transition-colors"
                   >
                     <MessageCircle className="w-4 h-4 text-[#10B981]" /> Cotizar {prod.code}
-                  </a>
+                  </EwbLink>
                 </div>
               </div>
             );

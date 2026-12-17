@@ -1,6 +1,4 @@
-﻿const DEFAULT_CONFIG = {
-  whatsappNumber: '1809047554',
-  whatsappDisplay: '+1 (809) 047-554',
+const DEFAULT_CONFIG = {
   videocallUrl: '',
   bankAccount: {
     bank: 'Banco Popular / Banreservas (Pago al Instante BCRD)',
@@ -46,13 +44,34 @@ export function setSiteConfig(patch) {
   return saveSiteConfig(patch);
 }
 
+/**
+ * Número del propietario: ÚNICA fuente = variable de entorno VITE_OWNER_WHATSAPP
+ * (el backend lee la misma). 10 dígitos se asumen +1 (RD). Sin valor válido devuelve null.
+ */
+export function getOwnerWhatsAppNumber() {
+  let d = String(import.meta.env.VITE_OWNER_WHATSAPP || '').replace(/\D/g, '');
+  if (d.length === 10) d = '1' + d;
+  return d.length >= 11 && d.length <= 15 ? d : null;
+}
+
+let warned = false;
+/** Enlace wa.me al propietario. Si el número no está configurado, cae al formulario de contacto (nunca un botón muerto). */
 export function getWhatsAppHref(customMessage = '') {
-  const cfg = getSiteConfig();
-  const digits = String(cfg.whatsappNumber || '1809047554').replace(/\D/g, '');
-  const msg =
-    customMessage ||
-    'Hola EWB SYSTEMS, vengo desde su web oficial y me gustaría solicitar información / cotización.';
-  return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+  const number = getOwnerWhatsAppNumber();
+  if (!number) {
+    if (!warned) {
+      warned = true;
+      console.warn('[EWB] VITE_OWNER_WHATSAPP no está configurado o es inválido; los botones de WhatsApp apuntan al formulario de contacto.');
+    }
+    return '/nosotros#discovery';
+  }
+  const msg = customMessage || 'Hola EWB SYSTEMS, vengo desde su web oficial y me gustaría solicitar información / cotización.';
+  return `https://wa.me/${number}?text=${encodeURIComponent(msg)}`;
+}
+
+export function getWhatsAppDisplay() {
+  const n = getOwnerWhatsAppNumber();
+  return n ? `+${n.slice(0, 1)} (${n.slice(1, 4)}) ${n.slice(4, 7)}-${n.slice(7)}` : '';
 }
 
 export function getCampaign() {

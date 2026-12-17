@@ -138,7 +138,7 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
         client: client && { name: client.name, status: client.status, billingStatus: client.billingStatus, planName: client.planName, monthlyFee: client.monthlyFee, paidThroughMonth: client.paidThroughMonth, balanceDop: client.balanceDop, moraDop: client.moraDop },
         services: client?.subscriptions.length
           ? client.subscriptions.map((s) => ({ name: s.name, status: client.isDown ? 'CAIDA_DETECTADA' : s.status, sla: client.slaPct }))
-          : [{ name: 'Onboarding EWB', status: 'EN_VALIDACION', sla: null }],
+          : [],
         invoices: official ? await prisma.invoice.findMany({ where: { clientName: client.name }, orderBy: { createdAt: 'desc' } }) : [],
         payments: client ? await prisma.paymentRecord.findMany({ where: { clientId: client.id }, orderBy: { createdAt: 'desc' }, select: { id: true, kind: true, amountDop: true, monthsCovered: true, periodTo: true, reference: true, createdAt: true } }) : [],
         transfers: messages.filter((m) => m.kind === 'TRANSFERENCIA').map((m) => ({ id: m.id, ...parseJson(m.body), status: m.handled ? 'CONFIRMADO' : 'POR_VERIFICAR' })),
@@ -307,38 +307,44 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
     return prisma.client.update({ where: { id: c.id }, data });
   }
 
+  // Núcleo de confirmación de pago (staff, transferencia verificada, tarjeta). Devuelve { code, body }.
+  async function confirmPaymentCore(clientId, { amountDop, kind = 'MENSUAL', months: requested = null, reference = '', bank = '', messageId = null }) {
+    const client = await prisma.client.findUnique({ where: { id: clientId } });
+    if (!client) return { code: 404, body: { error: 'Cliente no encontrado.' } };
+    if (!(amountDop > 0)) return { code: 400, body: { error: 'Monto inválido.' } };
+    if (!(client.monthlyFee > 0)) return { code: 400, body: { error: 'El cliente no tiene mensualidad definida.' } };
+
+    const today = new Date();
+    const base = { ...client, paidThroughMonth: client.paidThroughMonth || addMonths(monthOf(today), -1) };
+    const ev = evaluateBilling(base, today);
+    if (ev.state === 'SUSPENDIDO' && amountDop < ev.reactivationDop) {
+      return { code: 409, body: { error: `Cliente suspendido: para reactivar se requiere saldo + mora = RD$ ${ev.reactivationDop}.`, requiredDop: ev.reactivationDop, balanceDop: ev.balanceDop, moraDop: ev.moraDop } };
+    }
+    const netForMonths = amountDop - (ev.monthsOverdue > 0 ? ev.moraDop : 0);
+    if (!requested && netForMonths < client.monthlyFee) {
+      return { code: 400, body: { error: `Monto insuficiente: mensualidad RD$ ${client.monthlyFee}${ev.moraDop ? ` + mora RD$ ${ev.moraDop}` : ''}.` } };
+    }
+    const period = applyPaymentToPeriod(base, netForMonths, today, requested);
+    const payment = await recordPayment({ client, kind, amountDop, months: period.months, periodFrom: period.periodFrom, periodTo: period.periodTo, reference, bank });
+    await prisma.client.update({
+      where: { id: client.id },
+      data: { paidThroughMonth: period.periodTo, status: ['EN_VALIDACION', 'SUSPENSION'].includes(client.status) ? 'ACTIVO' : client.status }
+    });
+    const updated = await syncBilling(client.id, today);
+    if (messageId) await prisma.supportMessage.updateMany({ where: { id: messageId }, data: { handled: true } });
+    return { code: 200, body: { ok: true, payment, client: updated } };
+  }
+
   app.post('/api/payments/confirm', authenticateToken, async (req, res) => {
     try {
-      const client = await prisma.client.findUnique({ where: { id: str(req.body.clientId, 60) } });
-      if (!client) return res.status(404).json({ error: 'Cliente no encontrado.' });
-      const amountDop = Number(req.body.amountDop);
       const kind = ['MENSUAL', 'ADELANTADO', 'TRANSFERENCIA'].includes(req.body.kind) ? req.body.kind : 'MENSUAL';
-      if (!(amountDop > 0)) return res.status(400).json({ error: 'Monto inválido.' });
-      if (!(client.monthlyFee > 0)) return res.status(400).json({ error: 'El cliente no tiene mensualidad definida.' });
-
-      const today = new Date();
-      const base = { ...client, paidThroughMonth: client.paidThroughMonth || addMonths(monthOf(today), -1) };
-      const ev = evaluateBilling(base, today);
-      if (ev.state === 'SUSPENDIDO' && amountDop < ev.reactivationDop) {
-        return res.status(409).json({ error: `Cliente suspendido: para reactivar se requiere saldo + mora = RD$ ${ev.reactivationDop}.`, requiredDop: ev.reactivationDop, balanceDop: ev.balanceDop, moraDop: ev.moraDop });
-      }
-      const netForMonths = amountDop - (ev.monthsOverdue > 0 ? ev.moraDop : 0);
-      const requested = Number(req.body.months) > 0 ? Math.floor(Number(req.body.months)) : null;
-      if (!requested && netForMonths < client.monthlyFee) {
-        return res.status(400).json({ error: `Monto insuficiente: mensualidad RD$ ${client.monthlyFee}${ev.moraDop ? ` + mora RD$ ${ev.moraDop}` : ''}.` });
-      }
-      const period = applyPaymentToPeriod(base, netForMonths, today, requested);
-      const payment = await recordPayment({
-        client, kind, amountDop, months: period.months, periodFrom: period.periodFrom, periodTo: period.periodTo,
-        reference: str(req.body.reference, 80), bank: str(req.body.bank, 80)
+      const months = Number(req.body.months) > 0 ? Math.floor(Number(req.body.months)) : null;
+      const r = await confirmPaymentCore(str(req.body.clientId, 60), {
+        amountDop: Number(req.body.amountDop), kind, months,
+        reference: str(req.body.reference, 80), bank: str(req.body.bank, 80),
+        messageId: req.body.messageId ? str(req.body.messageId, 60) : null
       });
-      await prisma.client.update({
-        where: { id: client.id },
-        data: { paidThroughMonth: period.periodTo, status: ['EN_VALIDACION', 'SUSPENSION'].includes(client.status) ? 'ACTIVO' : client.status }
-      });
-      const updated = await syncBilling(client.id, today);
-      if (req.body.messageId) await prisma.supportMessage.updateMany({ where: { id: str(req.body.messageId, 60) }, data: { handled: true } });
-      res.json({ ok: true, payment, client: updated });
+      res.status(r.code).json(r.body);
     } catch (err) { sendErr(res, err); }
   });
 
@@ -383,7 +389,7 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
         ok: true, month: thisMonth, semaforo: sem,
         billing: { expectedMonthlyDop, collectedDop: monthPayments.reduce((a, p) => a + p.amountDop, 0), pendingDop: Math.round(pendingDop * 100) / 100 },
         provisionDop: { month: Math.round(monthPayments.reduce((a, p) => a + p.provisionDop, 0) * 100) / 100, total: provisionAgg._sum.provisionDop || 0 },
-        pendingMessages: pendingMsgs.map((m) => ({ id: m.id, clientId: m.clientId, client: m.client?.name, tag: m.tag, product: m.product, kind: m.kind, subject: m.subject, createdAt: m.createdAt })),
+        pendingMessages: pendingMsgs.map((m) => ({ id: m.id, clientId: m.clientId, client: m.client?.name, tag: m.tag, product: m.product, kind: m.kind, subject: m.subject, body: m.kind === 'TRANSFERENCIA' ? m.body : undefined, createdAt: m.createdAt })),
         alerts: incidents
       });
     } catch (err) { sendErr(res, err); }
@@ -465,5 +471,5 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
     try { res.json({ ok: true, logs: await prisma.backupLog.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }) }); } catch (err) { sendErr(res, err); }
   });
 
-  return { runTeseoCycle, syncBilling, recordPayment };
+  return { runTeseoCycle, syncBilling, recordPayment, confirmPaymentCore, authPortal, authAny, addMessage, portalAccount, rateLimit, str, sendErr, isEmail };
 }

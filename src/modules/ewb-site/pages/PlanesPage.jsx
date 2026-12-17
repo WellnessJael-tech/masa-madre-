@@ -4,7 +4,6 @@ import {
   Users, Sliders, Sparkles
 } from 'lucide-react';
 import { EwbLayout, EwbLink } from '../EwbLayout.jsx';
-import { getWhatsAppHref } from '../state.js';
 
 const OPERATING_PLANS = [
   {
@@ -116,15 +115,13 @@ export function PlanesPage() {
             </p>
           </div>
 
-          <a
-            href={getWhatsAppHref('Hola EWB SYSTEMS, quiero cotizar mi propio plan operativo a medida para mi empresa.')}
-            target="_blank"
-            rel="noreferrer"
+          <EwbLink
+              to="/cotizar?plan=Plan%20a%20medida"
             className="inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-2xl bg-gradient-to-r from-[#1D4ED8] to-[#0B132B] hover:opacity-95 text-white font-extrabold text-sm shadow-xl shadow-[#1D4ED8]/25 transition-all shrink-0"
           >
             <Sliders className="w-4 h-4 text-[#10B981]" />
             Cotiza tu propio plan · Paga solo lo justo
-          </a>
+          </EwbLink>
         </div>
       </section>
 
@@ -197,10 +194,8 @@ export function PlanesPage() {
                 </div>
               </div>
 
-              <a
-                href={getWhatsAppHref(`Hola EWB, me interesa activar el ${plan.name} (RD$ ${plan.monthlyDop.toLocaleString()}/mes).`)}
-                target="_blank"
-                rel="noreferrer"
+              <EwbLink
+              to={`/cotizar?plan=${encodeURIComponent(plan.name)}`}
                 className={`mt-6 w-full py-3 rounded-xl text-center text-xs sm:text-sm font-bold block ${
                   plan.popular
                     ? 'bg-[#1D4ED8] text-white hover:bg-[#1e40af]'
@@ -208,7 +203,7 @@ export function PlanesPage() {
                 }`}
               >
                 Solicitar {plan.name}
-              </a>
+              </EwbLink>
             </div>
           ))}
         </div>
@@ -230,14 +225,12 @@ export function PlanesPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
-            <a
-              href={getWhatsAppHref('Hola EWB SYSTEMS, quiero cotizar mi propio plan personalizado según el consumo real de mi empresa.')}
-              target="_blank"
-              rel="noreferrer"
+            <EwbLink
+              to="/cotizar?plan=Plan%20personalizado"
               className="px-6 py-4 rounded-2xl bg-[#10B981] hover:bg-emerald-500 text-[#0B132B] font-extrabold text-xs sm:text-sm text-center inline-flex items-center justify-center gap-2 shadow-lg"
             >
               <MessageCircle className="w-4 h-4" /> Cotiza tu Propio Plan
-            </a>
+            </EwbLink>
             <EwbLink
               to="/nosotros"
               className="px-6 py-3 rounded-2xl border border-slate-700 hover:border-white text-white font-bold text-xs text-center inline-flex items-center justify-center gap-1.5"

@@ -1,1 +1,0 @@
-ALTER TABLE "Client" ADD COLUMN "uptimeStatus" TEXT NOT NULL DEFAULT 'UP';
