@@ -117,8 +117,32 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
     } catch (err) { sendErr(res, err); }
   });
 
-  app.post('/api/portal/google', (req, res) => {
-    res.status(501).json({ error: process.env.GOOGLE_CLIENT_ID ? 'Intercambio de código Google pendiente de habilitar.' : 'Google OAuth aún no está configurado en el servidor.' });
+  // Login con Google Identity Services: se valida el ID token contra el endpoint oficial tokeninfo.
+  app.post('/api/portal/google', rateLimit(20, 600000), async (req, res) => {
+    try {
+      const clientId = process.env.GOOGLE_CLIENT_ID;
+      if (!clientId) return res.status(501).json({ error: 'Google no está configurado en el servidor (GOOGLE_CLIENT_ID).' });
+      const credential = String(req.body.credential ?? '');
+      if (!credential) return res.status(400).json({ error: 'Falta la credencial de Google.' });
+      const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+      const info = await r.json().catch(() => ({}));
+      if (!r.ok || info.aud !== clientId || !['true', true].includes(info.email_verified) || !isEmail(info.email || '')) {
+        return res.status(401).json({ error: 'No se pudo verificar tu cuenta de Google.' });
+      }
+      const email = String(info.email).toLowerCase();
+      if (await prisma.user.findUnique({ where: { email } })) return res.status(403).json({ error: 'Esta cuenta es del equipo interno. Usa Titanium ERP.' });
+      let account = await prisma.userAccount.findUnique({ where: { email } });
+      if (!account) {
+        const name = str(info.name, 120) || email.split('@')[0];
+        const lead = await prisma.client.create({
+          data: { name, rnc: '0-00-00000-0', status: 'EN_VALIDACION', services: '[]', planName: 'Prospecto', planColor: 'neutral' }
+        });
+        account = await prisma.userAccount.create({
+          data: { name, email, company: '', phone: '', password: await bcrypt.hash(crypto.randomUUID() + crypto.randomUUID(), 10), clientId: lead.id }
+        });
+      }
+      res.json({ ok: true, token: portalToken(account), user: { ...publicAccount(account), role: 'CLIENT_PORTAL' } });
+    } catch (err) { sendErr(res, err); }
   });
 
   // ── PORTAL DEL CLIENTE ──

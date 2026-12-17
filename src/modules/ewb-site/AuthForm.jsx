@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { titaniumApi } from '@/services/titaniumApi.js';
 import { setSession } from './session.js';
@@ -45,14 +45,42 @@ export function AuthForm({ onAuthenticated, title, subtitle, defaultMode = 'logi
     }
   }
 
-  async function google() {
-    setError('');
-    try {
-      await titaniumApi.portalGoogle('');
-    } catch (err) {
-      setError(err.message);
+  const googleRef = useRef(null);
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
+  useEffect(() => {
+    if (!googleClientId) return undefined;
+    let cancelled = false;
+    const init = () => {
+      if (cancelled || !window.google?.accounts?.id || !googleRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async ({ credential }) => {
+          setError('');
+          try {
+            const res = await titaniumApi.portalGoogle(credential);
+            if (res.user?.role && res.user.role !== 'CLIENT_PORTAL') throw new Error('Esta cuenta es del equipo interno. Usa Titanium ERP.');
+            setSession(res);
+            onAuthenticated(res.user);
+          } catch (err) {
+            setError(err.message || 'No se pudo iniciar sesión con Google.');
+          }
+        }
+      });
+      window.google.accounts.id.renderButton(googleRef.current, { theme: 'outline', size: 'large', text: 'continue_with', locale: 'es', width: googleRef.current.offsetWidth || 320 });
+    };
+    if (window.google?.accounts?.id) init();
+    else {
+      let s = document.querySelector('script[data-gsi]');
+      if (!s) {
+        s = Object.assign(document.createElement('script'), { src: 'https://accounts.google.com/gsi/client', async: true, defer: true });
+        s.dataset.gsi = '1';
+        document.head.appendChild(s);
+      }
+      s.addEventListener('load', init);
     }
-  }
+    return () => { cancelled = true; };
+  }, [googleClientId, onAuthenticated]);
 
   return (
     <div className="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 shadow-xl space-y-5">
@@ -68,14 +96,13 @@ export function AuthForm({ onAuthenticated, title, subtitle, defaultMode = 'logi
         </p>
       </div>
 
-      <button
-        type="button"
-        onClick={google}
-        className="w-full py-3 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 bg-white text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-3 shadow-sm transition-all"
-      >
-        <GoogleOfficialIcon />
-        <span>Continuar con Google</span>
-      </button>
+      {googleClientId ? (
+        <div ref={googleRef} className="w-full flex justify-center min-h-[44px]" />
+      ) : (
+        <p className="text-[11px] text-slate-500 text-center bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+          El acceso con Google no está disponible: falta configurar VITE_GOOGLE_CLIENT_ID.
+        </p>
+      )}
 
       <div className="relative flex py-0.5 items-center">
         <div className="flex-grow border-t border-slate-200" />

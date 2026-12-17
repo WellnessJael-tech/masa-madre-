@@ -82,14 +82,14 @@ export function EwbLayout({ children }) {
             <EwbLogo size="sm" showSubtitle={true} />
           </EwbLink>
 
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1 min-w-0">
             {NAV_ITEMS.map((item) => {
               const active = currentPath === item.to;
               return (
                 <EwbLink
                   key={item.to}
                   to={item.to}
-                  className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 ${
+                  className={`px-3 xl:px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#0B132B] text-white shadow-sm'
                       : item.highlight
@@ -104,16 +104,16 @@ export function EwbLayout({ children }) {
             })}
           </nav>
 
-          <div className="hidden sm:flex items-center gap-3">
+          <div className="hidden sm:flex items-center gap-2 xl:gap-3 shrink-0">
             <EwbLink
               to="/cotizar"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-extrabold bg-[#10B981] hover:bg-emerald-500 text-[#0B132B] shadow-sm transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-extrabold whitespace-nowrap bg-[#10B981] hover:bg-emerald-500 text-[#0B132B] shadow-sm transition-all"
             >
               <ClipboardList className="w-4 h-4" /> Cotizar
             </EwbLink>
             <EwbLink
               to="/portal"
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border transition-all ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap border transition-all ${
                 currentPath === '/portal'
                   ? 'bg-[#1D4ED8] text-white border-[#1D4ED8] shadow-md shadow-[#1D4ED8]/20'
                   : 'bg-white text-[#0B132B] border-slate-300 hover:border-[#1D4ED8] hover:text-[#1D4ED8]'
