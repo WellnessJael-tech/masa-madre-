@@ -8,15 +8,27 @@ import { ClientesEnterprise } from '../components/modules/ClientesEnterprise';
 import EmpleadosEnterprise from '../components/modules/EmpleadosEnterprise';
 import { ContabilidadYFacturacion } from '../components/modules/ContabilidadYFacturacion';
 import { GestorMotoresCore } from '../components/modules/GestorMotoresCore';
+import { EwbStorefrontAdmin } from '../components/modules/EwbStorefrontAdmin';
 import SentinelDefenseSOC from '../components/modules/SentinelDefenseSOC';
 import ClientTopology from '../components/modules/ClientTopology';
 import FortressDB from '../components/modules/FortressDB';
 import { PrismaDbaConsole } from '../components/modules/PrismaDbaConsole';
 import { TopbarUserAndAlerts } from '../components/modules/UserProfileAndNotifications';
 import {
-  Search, ShieldCheck, Lock, Mail, KeyRound,
+  Search, ShieldCheck, Mail, KeyRound,
   Database, WifiOff, LogOut, ArrowRight, AlertTriangle
 } from 'lucide-react';
+
+function TitaniumLogo({ className = 'w-11 h-11' }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" className={className} role="img" aria-label="Titanium ERP">
+      <polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="#0F172A" stroke="#334155" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M12.5 13.5 H35.5 L33.5 18.5 H14.5 Z" fill="#F8FAFC" />
+      <rect x="21" y="18.5" width="6" height="3" fill="#2563EB" />
+      <path d="M21 21.5 H27 V33 L24 36 L21 33 Z" fill="#F8FAFC" />
+    </svg>
+  );
+}
 
 function TitaniumLoginGate() {
   const { login, backendConnected } = useEwbStore();
@@ -39,18 +51,16 @@ function TitaniumLoginGate() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 font-sans relative overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(14,165,233,0.12),_transparent_55%)] pointer-events-none" />
-
-      <div className="w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-2xl p-7 shadow-2xl space-y-6 relative z-10">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 font-sans">
+      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-7 shadow-2xl space-y-6">
         <div className="flex items-center justify-between border-b border-slate-800 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center">
-              <Lock className="w-5 h-5 text-sky-400" />
-            </div>
+            <TitaniumLogo className="w-11 h-11 shrink-0" />
             <div>
-              <h1 className="text-base font-extrabold text-white tracking-tight">Titanium Core & Sentinel</h1>
-              <p className="text-[11px] text-slate-400">Acceso Corporativo Cifrado · JWT RBAC</p>
+              <h1 className="text-base font-extrabold text-white tracking-[0.12em]">
+                TITANIUM <span className="text-blue-500">ERP</span>
+              </h1>
+              <p className="text-[11px] text-slate-400">Núcleo Operativo · Acceso JWT</p>
             </div>
           </div>
 
@@ -61,7 +71,7 @@ function TitaniumLoginGate() {
                 : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
             }`}
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${backendConnected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+            <span className={`w-1.5 h-1.5 rounded-full ${backendConnected ? 'bg-emerald-400' : 'bg-amber-400'}`} />
             {backendConnected ? 'API ONLINE' : 'OFFLINE'}
           </span>
         </div>
@@ -76,8 +86,8 @@ function TitaniumLoginGate() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="usuario@telecom.do"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-sky-500"
+                placeholder="admin@ewbstorefront.com"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-blue-500"
               />
             </div>
           </div>
@@ -92,7 +102,7 @@ function TitaniumLoginGate() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-sky-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-blue-500"
               />
             </div>
           </div>
@@ -110,9 +120,9 @@ function TitaniumLoginGate() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-extrabold rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-sky-500/20"
+            className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold rounded-xl transition flex items-center justify-center gap-2"
           >
-            <span>{loading ? 'Validando Credenciales JWT...' : 'Ingresar al Núcleo ERP & SOC'}</span>
+            <span>{loading ? 'Validando Credenciales...' : 'Ingresar a Titanium ERP'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
@@ -175,7 +185,7 @@ function FortressWorkspaceView({ isAdmin }) {
 }
 
 function TestAppContent() {
-  const { authUser, logout, backendConnected } = useEwbStore();
+  const { authUser, logout, backendConnected, clients = [] } = useEwbStore();
 
   const [activeModule, setActiveModule] = useState(() => {
     return sessionStorage.getItem('titanium_active_mod') || 'overview';
@@ -190,18 +200,13 @@ function TestAppContent() {
       return { isrRate: 10, tssRate: 5.91, bonusPct: 12 };
     }
   });
-const [theme, setTheme] = useState(() => {
-  return localStorage.getItem('titanium_system_theme_v1') || 'theme-obsidian';
-});
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem('titanium_system_theme_v1') || 'theme-obsidian';
+  });
 
-const handleSelectTheme = (nextTheme) => {
-  localStorage.setItem('titanium_system_theme_v1', nextTheme);
-  setTheme(nextTheme);
-};
-
-  const handleThemeChange = (newTheme) => {
-    localStorage.setItem('titanium_system_theme_v1', newTheme);
-    setTheme(newTheme);
+  const handleSelectTheme = (nextTheme) => {
+    localStorage.setItem('titanium_system_theme_v1', nextTheme);
+    setTheme(nextTheme);
   };
 
   if (!authUser) {
@@ -225,6 +230,11 @@ const handleSelectTheme = (nextTheme) => {
     changeModule('topology');
   };
 
+  const activeClients = clients.filter((c) => c.status === 'ACTIVO');
+  const avgSla = activeClients.length > 0
+    ? (activeClients.reduce((sum, c) => sum + (Number(c.slaPct) || 99.9), 0) / activeClients.length).toFixed(2)
+    : null;
+
   return (
     <div className={`min-h-screen h-screen bg-slate-950 text-slate-100 flex overflow-hidden font-sans ${theme}`}>
       <Sidebar
@@ -240,9 +250,9 @@ const handleSelectTheme = (nextTheme) => {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <header className="h-14 bg-slate-950 border-b border-slate-800/90 px-5 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 flex-1 max-w-xl">
-            <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center gap-1.5 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Titanium ERP
+            <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-100 text-xs font-bold tracking-wider flex items-center gap-2 shrink-0">
+              <TitaniumLogo className="w-4 h-4" />
+              <span>TITANIUM <span className="text-blue-500">ERP</span></span>
             </span>
 
             <span
@@ -261,22 +271,23 @@ const handleSelectTheme = (nextTheme) => {
               <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
               <input
                 type="text"
-                placeholder="Buscar clientes, proyectos, nodos de red o protocolos..."
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500"
+                placeholder="Buscar clientes, proyectos, nodos de red..."
+                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
               />
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             <span className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] font-mono">
-              <ShieldCheck className="w-3.5 h-3.5" /> 99.98% SLA
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {avgSla ? `${avgSla}% SLA` : `${clients.length} clientes`}
             </span>
 
             <TopbarUserAndAlerts
-  currentTheme={theme}
-  onChangeTheme={handleSelectTheme}
-  onNavigateModule={setActiveModule}
-/>
+              currentTheme={theme}
+              onChangeTheme={handleSelectTheme}
+              onNavigateModule={setActiveModule}
+            />
 
             <button
               type="button"
@@ -316,6 +327,8 @@ const handleSelectTheme = (nextTheme) => {
             </>
           )}
 
+          {activeModule === 'storefront' && <EwbStorefrontAdmin />}
+
           {activeModule === 'motors' && (
             <GestorMotoresCore taxConfig={taxConfig} onUpdateTaxConfig={setTaxConfig} />
           )}
@@ -324,7 +337,7 @@ const handleSelectTheme = (nextTheme) => {
 
           {activeModule === 'topology' && (
             <ClientTopology
-              clientName={topologyClient || 'GlobalTech Corp / Banco BHD León'}
+              clientName={topologyClient || activeClients[0]?.name || 'Sin cliente seleccionado'}
               onBack={() => {
                 changeModule('portfolio');
                 setPortfolioSubTab('clients');

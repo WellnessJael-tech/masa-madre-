@@ -52,7 +52,7 @@ export const FortressDB = () => {
   const [newTableCols, setNewTableCols] = useState('id:INTEGER:PK, cliente:TEXT, servicio:TEXT, estado:TEXT');
 
   const [provisionModal, setProvisionModal] = useState(false);
-  const [provClient, setProvClient] = useState(clients[0]?.name || 'Banco BHD León');
+  const [provClient, setProvClient] = useState(clients[0]?.name || '');
   const [provEngine, setProvEngine] = useState('PostgreSQL 16.4 HA');
   const [provQuotaGb, setProvQuotaGb] = useState(500);
 

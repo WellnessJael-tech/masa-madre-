@@ -51,10 +51,14 @@ export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, 
       const { client, active } = await loadClient(req);
       if (!active) return res.json({ ok: true, active: false });
       const p = priceFor(client);
-      const [payments, pending] = await Promise.all([
+      const [payments, pending, dbBanks] = await Promise.all([
         prisma.paymentRecord.findMany({ where: { clientId: client.id }, orderBy: { createdAt: 'desc' }, take: 60 }),
-        prisma.supportMessage.findMany({ where: { clientId: client.id, kind: 'TRANSFERENCIA', handled: false }, orderBy: { createdAt: 'desc' } })
+        prisma.supportMessage.findMany({ where: { clientId: client.id, kind: 'TRANSFERENCIA', handled: false }, orderBy: { createdAt: 'desc' } }),
+        prisma.bankAccount.findMany({ where: { active: true }, orderBy: [{ isDefault: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }] }).catch(() => [])
       ]);
+      const banks = dbBanks.length > 0
+        ? dbBanks.map((b) => ({ id: b.id, alias: b.alias, bank: b.bank, holder: b.holder, accountNumber: b.accountNumber, accountType: b.accountType, currency: b.currency, isDefault: b.isDefault }))
+        : (process.env.BANK_ACCOUNT ? [{ id: 'env-default', alias: '', bank: process.env.BANK_NAME || '', holder: process.env.BANK_HOLDER || '', accountNumber: process.env.BANK_ACCOUNT, accountType: process.env.BANK_ACCOUNT_TYPE || '', currency: 'DOP', isDefault: true }] : []);
       const thisMonth = monthOf(new Date());
       res.json({
         ok: true, active: true,
@@ -63,7 +67,7 @@ export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, 
         state: p.ev.state, monthsOverdue: p.ev.monthsOverdue, moraDop: p.moraDop, balanceDop: p.ev.balanceDop,
         minMonths: p.minMonths, defaultMonths: p.defaultMonths, maxMonths: p.maxMonths,
         methods: { card: cardConfigured() && client.paymentMethod !== 'TRANSFERENCIA', cardConfigured: cardConfigured(), transfer: client.paymentMethod !== 'TARJETA' },
-        bank: process.env.BANK_ACCOUNT ? { bank: process.env.BANK_NAME || '', holder: process.env.BANK_HOLDER || '', accountNumber: process.env.BANK_ACCOUNT, accountType: process.env.BANK_ACCOUNT_TYPE || '' } : null,
+        bank: banks[0] || null, banks,
         transferCode: `EWB-${client.id.slice(-5).toUpperCase()}`,
         history: [
           ...pending.map((m) => { let d = {}; try { d = JSON.parse(m.body); } catch { /* ignore */ } return { id: m.id, date: m.createdAt, periodFrom: null, periodTo: null, amountDop: d.amount || 0, kind: 'TRANSFERENCIA', reference: d.reference || '', status: 'POR_VERIFICAR', receipt: false }; }),
@@ -94,7 +98,12 @@ export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, 
       if (!reference) return res.status(400).json({ error: 'Indica la referencia de la transferencia.' });
       const p = priceFor(client, monthsParam(req.body.months));
       if (!p.valid) return res.status(400).json({ error: `Elige entre ${p.minMonths} y ${p.maxMonths} meses.` });
-      const payload = { reference, amount: p.totalDop, months: p.months, bank: String(req.body.bank ?? '').trim().slice(0, 80), periodTo: p.periodTo };
+      const rawBankId = req.body.bankAccountId ? String(req.body.bankAccountId).trim().slice(0, 60) : null;
+      const validBank = rawBankId && rawBankId !== 'env-default'
+        ? await prisma.bankAccount.findFirst({ where: { id: rawBankId, active: true }, select: { id: true } }).catch(() => null)
+        : null;
+      const paymentCode = `EWB-${client.id.slice(-5).toUpperCase()}`;
+      const payload = { reference, amount: p.totalDop, months: p.months, bank: String(req.body.bank ?? '').trim().slice(0, 80), bankAccountId: validBank?.id || null, paymentCode, periodTo: p.periodTo };
       const m = await addMessage({ clientId: client.id, accountId: account.id, direction: 'CLIENTE', kind: 'TRANSFERENCIA', subject: `Transferencia ref. ${reference}`, body: JSON.stringify(payload) });
       res.json({ ok: true, transfer: { id: m.id, ...payload, status: 'POR_VERIFICAR' } });
     } catch (err) { sendErr(res, err); }

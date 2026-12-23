@@ -109,4 +109,23 @@ export const titaniumApi = {
   quoteProposalHtml: (token, id) => requestText(`/quotes/${id}/proposal.html`, token),
   quoteDriveSync: (token, id) => request(`/quotes/${id}/drive-sync`, { method: 'POST', token }),
   quoteAssignPlan: (token, id, data) => request(`/quotes/${id}/assign-plan`, { method: 'POST', body: data, token }),
+
+  // ── Storefront EWB + Campaña + Cuentas Bancarias (Teseo) ────────────────
+  publicStorefrontPlans: () => request('/storefront/plans'),
+  publicStorefrontCampaign: () => request('/storefront/campaign'),
+  adminStorefrontPlans: (token) => request('/admin/storefront/plans', { token }),
+  createStorefrontPlan: (token, data) => request('/admin/storefront/plans', { method: 'POST', body: data, token }),
+  updateStorefrontPlan: (token, id, data) => request(`/admin/storefront/plans/${id}`, { method: 'PUT', body: data, token }),
+  deleteStorefrontPlan: (token, id) => request(`/admin/storefront/plans/${id}`, { method: 'DELETE', token }),
+  adminStorefrontCampaign: (token) => request('/admin/storefront/campaign', { token }),
+  saveStorefrontCampaign: (token, data) => request('/admin/storefront/campaign', { method: 'PUT', body: data, token }),
+  adminBanks: (token) => request('/admin/banks', { token }),
+  createBank: (token, data) => request('/admin/banks', { method: 'POST', body: data, token }),
+  updateBank: (token, id, data) => request(`/admin/banks/${id}`, { method: 'PUT', body: data, token }),
+  deleteBank: (token, id) => request(`/admin/banks/${id}`, { method: 'DELETE', token }),
+  updateClientBillingPolicy: (token, id, data) => request(`/admin/clients/${id}/billing-policy`, { method: 'PATCH', body: data, token }),
+  bankTransactions: (token, bankId) => request(`/admin/banks/${bankId}/transactions`, { token }),
+  createBankTransaction: (token, bankId, data) => request(`/admin/banks/${bankId}/transactions`, { method: 'POST', body: data, token }),
+  deleteBankTransaction: (token, bankId, txId) => request(`/admin/banks/${bankId}/transactions/${txId}`, { method: 'DELETE', token }),
+  verifyPaymentLookup: (token, q = '') => request(`/admin/payments/verify?q=${encodeURIComponent(q)}`, { token }),
 };

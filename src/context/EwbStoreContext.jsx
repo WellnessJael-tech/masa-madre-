@@ -6,33 +6,9 @@ const API_URL = `${(import.meta.env.VITE_API_URL || 'http://localhost:4000').rep
 // Sin clientes de demostración: la fuente de verdad es Prisma (GET /api/state).
 const FALLBACK_CLIENTS = [];
 
-const FALLBACK_EMPLOYEES = [
-  {
-    id: 'EMP-001',
-    name: 'Wellington Pérez',
-    role: 'Administrador Principal / SOC Lead',
-    department: 'Ciberseguridad & Redes',
-    baseSalaryDop: 125000,
-    completionPct: 96,
-    status: 'ACTIVO'
-  }
-];
+const FALLBACK_EMPLOYEES = [];
 
-const INITIAL_TICKETS = [
-  {
-    id: 'TCK-401',
-    clientId: 'CLI-101',
-    clientName: 'Banco BHD León',
-    title: 'Auditoría de latencia túnel DMVPN sucursal Santiago',
-    category: 'Redes & Firmware',
-    priority: 'P2 · Alta (4h SLA)',
-    assignee: 'Wellington Pérez',
-    status: 'EN PROCESO',
-    slaRemaining: '02h 15m',
-    rootCause: '',
-    resolution: ''
-  }
-];
+const INITIAL_TICKETS = [];
 
 function normalizeClient(c) {
   let parsedServices = [];
@@ -50,14 +26,14 @@ function normalizeClient(c) {
   const isActive = normalizedStatus === 'ACTIVO';
   return {
     ...c,
-    rnc: c?.rnc || '1-01-00000-0',
+    rnc: c?.rnc || '',
     ncfType: c?.ncfType || 'B01',
     status: normalizedStatus,
     stage: isActive ? 'ACTIVO' : 'CONTRATO PENDIENTE',
     tier: c?.tier || (Number(c?.monthlyFee) >= 250000 ? 'AAA' : 'Estándar'),
     channel: c?.channel || 'Gestión Corporativa',
-    contactName: c?.contactName || 'Contacto Principal',
-    contactEmail: c?.contactEmail || 'operaciones@cliente.do',
+    contactName: c?.contactName || '',
+    contactEmail: c?.contactEmail || '',
     services: parsedServices,
     dbEngine: c?.dbEngine || 'PostgreSQL 16',
     monthlyFee: Number(c?.monthlyFee) || 0,

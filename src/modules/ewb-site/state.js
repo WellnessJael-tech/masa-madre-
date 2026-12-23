@@ -1,11 +1,6 @@
 const DEFAULT_CONFIG = {
   videocallUrl: '',
-  bankAccount: {
-    bank: 'Banco Popular / Banreservas (Pago al Instante BCRD)',
-    holder: 'EWB SYSTEMS — Efficient Workflow Builder',
-    accountNumber: '839-441029-4',
-    accountType: 'Cuenta Corriente Empresarial',
-  },
+  bankAccount: { bank: '', holder: '', accountNumber: '', accountType: '' },
 };
 
 const DEFAULT_CAMPAIGN = {

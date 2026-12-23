@@ -20,7 +20,7 @@ Descripción del proyecto: [PEGA AQUÍ LA DESCRIPCIÓN DE TU PROYECTO]`;
 
 export const CreadorProyectoCPMModal = ({ isOpen, onClose, onSaveProject, employees = [] }) => {
   const [title, setTitle] = useState('');
-  const [client, setClient] = useState('Banco BHD León');
+  const [client, setClient] = useState('');
   const [type, setType] = useState('PROYECTO'); // 'PROYECTO' (Colaborativo) | 'ENCARGO_INDIVIDUAL'
   const [priority, setPriority] = useState('ALTA');
   const [valueDop, setValueDop] = useState(180000);

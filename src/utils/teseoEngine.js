@@ -26,44 +26,29 @@ export const PLAN_LINES = {
   VK: { code: 'VK', name: 'Línea VK — Arquitectura Pro a Medida', baseMonthlyDop: 310000, slaHours: 1 }
 };
 
-/**
- * Calcula el valor financiero de un cliente, sus descuentos cruzados por productos vigentes
- * y la remuneración/bono que genera para el empleado responsable según su rango y tiempo.
- */
 export function evaluateClientAndEmployeeImpact(client, employee = {}) {
   const planInfo = PLAN_LINES[client.planLine] || PLAN_LINES.V1;
-
-  // 1. Suma de servicios independientes contratados
   const servicesSum = (client.services || []).reduce((acc, s) => acc + (Number(s.monthlyDop) || 0), 0);
-
-  // 2. Productos propios vigentes (ERP, E-Commerce, Gaming, Sentinel)
   const products = client.products || [];
-  const hasActiveTitaniumProduct = products.some(p => p.status === 'VIGENTE');
+  const hasActiveTitaniumProduct = products.some((p) => p.status === 'VIGENTE');
 
-  // Multiplicador por propiedad intelectual (Código protegido vs Código abierto sin restricción)
   const productsSum = products.reduce((acc, p) => {
     const base = Number(p.monthlyOrLicenseDop) || 0;
     const ipMultiplier = p.codeProtection === 'ABIERTO_SIN_CUSTODIA' ? 1.65 : 1.0;
     return acc + Math.round(base * ipMultiplier);
   }, 0);
 
-  // Multiplicador por marca de alto tráfico / fama que rompe el techo estándar
   const brandScaleMultiplier = client.highTrafficBrand ? 1.25 : 1.0;
-
-  // Descuento cruzado del 12% en servicios si tiene al menos 1 producto Titanium vigente
   const crossDiscountDop = hasActiveTitaniumProduct ? Math.round(servicesSum * 0.12) : 0;
 
   const subtotalMonthlyDop = Math.round((planInfo.baseMonthlyDop + servicesSum + productsSum - crossDiscountDop) * brandScaleMultiplier);
   const itbisDop = Math.round(subtotalMonthlyDop * 0.18);
   const totalWithTaxDop = subtotalMonthlyDop + itbisDop;
 
-  // 3. Valor Intrínseco del Cliente (Antigüedad + Inversión)
   const tenureMonths = Number(client.tenureMonths) || 1;
   const tenureBonusFactor = tenureMonths >= 24 ? 1.35 : tenureMonths >= 12 ? 1.2 : 1.05;
   const intrinsicClientValue = Math.round(subtotalMonthlyDop * tenureBonusFactor);
 
-  // 4. Remuneración que este cliente aporta al empleado responsable
-  // Base crítica + % según rango del colaborador
   const rankSharePct =
     employee.rank === 'ARCHITECT_LEAD' ? 0.14 :
     employee.rank === 'SENIOR_ENG' ? 0.11 :
@@ -90,17 +75,22 @@ export function evaluateClientAndEmployeeImpact(client, employee = {}) {
 // TESEO · COBRANZA, FINANCIAMIENTO Y PROVISIÓN CONTABLE (funciones puras)
 // ═══════════════════════════════════════════════════════════════════════════
 
+const _env = typeof globalThis !== 'undefined' && globalThis.process?.env ? globalThis.process.env : {};
+const _envInt = (val, fallback) => {
+  const n = Number(val);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+};
+
 export const TESEO_BILLING = {
-  MORA_RATE_MONTHLY: 0.05,      // mora acumulativa: 5% mensual compuesto, prorrateado por día
-  REMINDER_DAYS_BEFORE: 3,      // recordatorio previo al corte
-  SUSPEND_AFTER_MONTHS: 3,      // suspensión automática (rango 2-3 meses; configurable por cliente)
-  DOUBLE_SALARY_RATE: 0.0833    // provisión mensual de doble sueldo (1/12)
+  MORA_RATE_MONTHLY: 0.05,                                     // 5% mensual compuesto, prorrateado por día
+  REMINDER_DAYS_BEFORE: _envInt(_env.TESEO_REMINDER_DAYS, 3),  // recordatorio previo al corte
+  SUSPEND_AFTER_MONTHS: _envInt(_env.TESEO_SUSPEND_MONTHS, 3), // suspensión por defecto (configurable por cliente)
+  DOUBLE_SALARY_RATE: 0.0833                                   // provisión mensual de doble sueldo (1/12)
 };
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const DAY_MS = 86400000;
 
-/** 'YYYY-MM' ↔ índice absoluto de mes. */
 export const monthIndex = (ym) => {
   const [y, m] = String(ym).split('-').map(Number);
   return y * 12 + (m - 1);
@@ -110,26 +100,18 @@ export const addMonths = (ym, n) => indexToMonth(monthIndex(ym) + n);
 export const monthOf = (date) =>
   `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 
-/** Fecha de corte (UTC) del mes 'YYYY-MM'; el día se ajusta al último día del mes. */
 export function dueDateOf(ym, billingDay) {
   const [y, m] = ym.split('-').map(Number);
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return new Date(Date.UTC(y, m - 1, Math.min(Math.max(1, billingDay || 30), last)));
 }
 
-/** Aplica un cupón { code, percent } a un monto. */
 export function applyCoupon(amount, coupon) {
   const pct = coupon && coupon.percent > 0 ? Math.min(coupon.percent, 100) : 0;
   const discountDop = round2(amount * (pct / 100));
   return { discountDop, totalDop: round2(amount - discountDop), percent: pct };
 }
 
-/**
- * Cuotas financiadas: cuota base mensual + margen financiado repartido en N meses.
- * El margen se calcula sobre el monto del desarrollo (tras cupón): `monthlyMargin` por mes
- * hasta cubrirlo; si no se da `months`, los meses salen exactos = ceil(total / margen).
- * La última cuota se ajusta para que la suma sea exacta (sin descapitalizar al cliente).
- */
 export function calcFinancedInstallments({ projectDop, baseFeeDop = 5000, monthlyMarginDop = 2000, months, coupon }) {
   const { discountDop, totalDop } = applyCoupon(Number(projectDop) || 0, coupon);
   const n = months ? Math.max(1, Math.floor(months)) : Math.max(1, Math.ceil(totalDop / monthlyMarginDop));
@@ -146,20 +128,20 @@ export function calcFinancedInstallments({ projectDop, baseFeeDop = 5000, monthl
 
 /**
  * Estado de cobranza de un cliente en una fecha.
- * client: { monthlyFee, billingDay, paidThroughMonth, suspendAfterMonths?, billingStatus? }
- * Devuelve estado, meses vencidos, saldo, mora acumulada y monto de reactivación.
+ * client: { monthlyFee, billingDay, paidThroughMonth, suspendAfterMonths?, suspendAfterDays?, billingStatus? }
  */
 export function evaluateBilling(client, today = new Date()) {
   const cfg = TESEO_BILLING;
   const fee = Number(client.monthlyFee) || 0;
   const thisMonth = monthOf(today);
   const paidThrough = client.paidThroughMonth || addMonths(thisMonth, -1);
-  const suspendAfter = client.suspendAfterMonths || cfg.SUSPEND_AFTER_MONTHS;
+  const suspendAfter = Number(client.suspendAfterMonths) > 0 ? Number(client.suspendAfterMonths) : cfg.SUSPEND_AFTER_MONTHS;
+  const suspendDays = Number(client.suspendAfterDays) > 0 ? Number(client.suspendAfterDays) : null;
 
-  // Adelantado: pagado más allá del mes en curso.
   const monthsAhead = monthIndex(paidThrough) - monthIndex(thisMonth);
 
   let monthsOverdue = 0;
+  let maxDaysLate = 0;
   let balanceDop = 0;
   let moraDop = 0;
   for (let i = monthIndex(paidThrough) + 1; i <= monthIndex(thisMonth); i++) {
@@ -168,24 +150,29 @@ export function evaluateBilling(client, today = new Date()) {
     monthsOverdue += 1;
     balanceDop += fee;
     const daysLate = Math.floor((today - due) / DAY_MS);
+    if (daysLate > maxDaysLate) maxDaysLate = daysLate;
     moraDop += fee * (Math.pow(1 + cfg.MORA_RATE_MONTHLY, daysLate / 30) - 1);
   }
   balanceDop = round2(balanceDop);
   moraDop = round2(moraDop);
 
-  // Próximo corte pendiente → recordatorio previo.
   const nextUnpaid = addMonths(paidThrough, 1);
   const nextDue = dueDateOf(nextUnpaid, client.billingDay);
   const daysToDue = Math.ceil((nextDue - today) / DAY_MS);
 
+  const suspendedByPolicy = (suspendDays !== null && maxDaysLate >= suspendDays) || monthsOverdue >= suspendAfter;
+
   let state = 'AL_DIA';
-  if (monthsOverdue >= suspendAfter || client.billingStatus === 'SUSPENDIDO' && monthsOverdue > 0) state = 'SUSPENDIDO';
+  if (suspendedByPolicy || (client.billingStatus === 'SUSPENDIDO' && monthsOverdue > 0)) state = 'SUSPENDIDO';
   else if (monthsOverdue > 0) state = 'EN_MORA';
   else if (monthsAhead > 0) state = 'ADELANTADO';
 
   return {
     state,
     monthsOverdue,
+    maxDaysLate,
+    suspendAfterMonths: suspendAfter,
+    suspendAfterDays: suspendDays,
     balanceDop,
     moraDop,
     reactivationDop: round2(balanceDop + moraDop),
@@ -196,12 +183,10 @@ export function evaluateBilling(client, today = new Date()) {
   };
 }
 
-/** Provisión mensual de doble sueldo (8.33%) sobre un monto cobrado. */
 export function doubleSalaryProvision(amountDop) {
   return round2((Number(amountDop) || 0) * TESEO_BILLING.DOUBLE_SALARY_RATE);
 }
 
-/** Cobertura de un pago: cuántos meses cubre y hasta qué mes queda pagado. */
 export function applyPaymentToPeriod(client, amountDop, today = new Date(), requestedMonths) {
   const fee = Number(client.monthlyFee) || 0;
   const paidThrough = client.paidThroughMonth || addMonths(monthOf(today), -1);

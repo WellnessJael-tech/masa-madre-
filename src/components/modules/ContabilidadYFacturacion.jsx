@@ -26,7 +26,7 @@ const INITIAL_BANK_ACCOUNTS = [
   },
   {
     id: 'ACC-BHD',
-    bankName: 'Banco BHD',
+    bankName: '',
     accountLabel: 'Cuenta Reserva Fiscal & Impuestos DGII',
     accountNumber: '****-3094',
     currency: 'DOP',

@@ -56,15 +56,15 @@ const CANDLE_SERIES = {
 };
 
 const DUAL_LEDGER_RECORDS = [
-  { id: 'FAC-TESEO-8821', client: 'Banco BHD León', rnc: '1-01-00012-4', ncf: 'B0100000152', gross: 418900, deductibleSaved: 63800, drivePath: '/Drive/Contabilidad_DGII/B01/Comprobante_8821.pdf' },
-  { id: 'FAC-TESEO-8822', client: 'Supermercados Bravo', rnc: '1-01-74829-1', ncf: 'B0100000153', gross: 360195, deductibleSaved: 54900, drivePath: '/Drive/Contabilidad_DGII/B01/Comprobante_8822.pdf' },
+  { id: 'FAC-TESEO-8821', client: 'Sin clientes asignados', rnc: '1-01-00012-4', ncf: 'B0100000152', gross: 418900, deductibleSaved: 63800, drivePath: '/Drive/Contabilidad_DGII/B01/Comprobante_8821.pdf' },
+  { id: 'FAC-TESEO-8822', client: 'Sin clientes asignados', rnc: '1-01-74829-1', ncf: 'B0100000153', gross: 360195, deductibleSaved: 54900, drivePath: '/Drive/Contabilidad_DGII/B01/Comprobante_8822.pdf' },
   { id: 'FAC-TESEO-8823', client: 'Constructora Cibao S.R.L.', rnc: '1-30-88412-9', ncf: 'B0100000154', gross: 340000, deductibleSaved: 51850, drivePath: '/Drive/Contabilidad_DGII/B01/Comprobante_8823.pdf' }
 ];
 
 const INITIAL_BANK_ACCOUNTS = [
   {
     id: 'CTA-01',
-    bank: 'Banco BHD León',
+    bank: 'Sin clientes asignados',
     accountNumber: 'DOP-001-884920-4',
     type: 'Cuenta Corriente Operativa & Nómina',
     currency: 'DOP',
@@ -240,7 +240,7 @@ export const GestorMotoresCore = ({ taxConfig, onUpdateTaxConfig }) => {
         volume: 'pg_data (/var/lib/postgresql/data)',
         allocatedGb: 1000,
         usedGb: 340,
-        assignedClients: pgClients.length ? pgClients.map((c) => c.name).join(', ') : 'Banco BHD León',
+        assignedClients: pgClients.length ? pgClients.map((c) => c.name).join(', ') : 'Sin clientes asignados',
         status: 'DOCKER YAML LISTO'
       },
       {
@@ -251,7 +251,7 @@ export const GestorMotoresCore = ({ taxConfig, onUpdateTaxConfig }) => {
         volume: 'mysql_data (/var/lib/mysql)',
         allocatedGb: 600,
         usedGb: 195,
-        assignedClients: myClients.length ? myClients.map((c) => c.name).join(', ') : 'Supermercados Bravo',
+        assignedClients: myClients.length ? myClients.map((c) => c.name).join(', ') : 'Sin clientes asignados',
         status: 'DOCKER YAML LISTO'
       },
       {

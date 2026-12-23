@@ -1,11 +1,12 @@
-﻿import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Check, X, Calculator, ArrowRight, MessageCircle, HardDrive,
   Users, Sliders, Sparkles
 } from 'lucide-react';
 import { EwbLayout, EwbLink } from '../EwbLayout.jsx';
+import { titaniumApi } from '../../../services/titaniumApi.js';
 
-const OPERATING_PLANS = [
+const FALLBACK_PLANS = [
   {
     id: 'esencial',
     name: 'Plan Esencial Cloud',
@@ -90,8 +91,24 @@ const TERM_DISCOUNTS = {
 };
 
 export function PlanesPage() {
+  const [plans, setPlans] = useState(FALLBACK_PLANS);
   const [systemValue, setSystemValue] = useState(45000);
   const [months, setMonths] = useState(6);
+
+  useEffect(() => {
+    let alive = true;
+    titaniumApi
+      .publicStorefrontPlans()
+      .then((res) => {
+        if (alive && Array.isArray(res?.plans) && res.plans.length > 0) {
+          setPlans(res.plans);
+        }
+      })
+      .catch(() => {
+        // fallback local si la API no responde
+      });
+    return () => { alive = false; };
+  }, []);
 
   const effectiveDiscountPct = TERM_DISCOUNTS[months] || 5;
   const discountAmount = Math.round(systemValue * (effectiveDiscountPct / 100));
@@ -100,7 +117,6 @@ export function PlanesPage() {
 
   return (
     <EwbLayout>
-      {/* ENCABEZADO */}
       <section className="py-14 px-4 sm:px-6 lg:px-8 ewb-grid-dots border-b border-slate-200">
         <div className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-3xl space-y-3">
@@ -116,7 +132,7 @@ export function PlanesPage() {
           </div>
 
           <EwbLink
-              to="/cotizar?plan=Plan%20a%20medida"
+            to="/cotizar?plan=Plan%20a%20medida"
             className="inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-2xl bg-gradient-to-r from-[#1D4ED8] to-[#0B132B] hover:opacity-95 text-white font-extrabold text-sm shadow-xl shadow-[#1D4ED8]/25 transition-all shrink-0"
           >
             <Sliders className="w-4 h-4 text-[#10B981]" />
@@ -125,32 +141,31 @@ export function PlanesPage() {
         </div>
       </section>
 
-      {/* PLANES ESTÁTICOS */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {OPERATING_PLANS.map((plan) => (
+          {plans.map((plan) => (
             <div
-              key={plan.id}
+              key={plan.id || plan.code}
               className={`rounded-3xl border-2 p-6 flex flex-col justify-between bg-white relative ${
                 plan.popular ? 'border-[#1D4ED8] shadow-xl' : 'border-slate-200'
               }`}
             >
               {plan.popular && (
                 <span className="absolute -top-3.5 right-5 px-3 py-1 rounded-full bg-[#1D4ED8] text-white text-xs font-bold">
-                  {plan.badge}
+                  {plan.badge || 'Destacado'}
                 </span>
               )}
               <div className="space-y-4">
                 <div>
                   <span className="text-xs font-extrabold text-[#1D4ED8]">{plan.badge}</span>
                   <h2 className="text-xl font-black text-[#0B132B] mt-1">{plan.name}</h2>
-                  <p className="text-xs text-slate-500 mt-1">{plan.desc}</p>
+                  <p className="text-xs text-slate-500 mt-1">{plan.desc || plan.description}</p>
                 </div>
 
                 <div className="pt-3 border-t border-slate-100">
                   <div className="text-xs text-slate-400 font-bold">Mensualidad base:</div>
                   <div className="text-3xl font-black text-[#0B132B]">
-                    RD$ {plan.monthlyDop.toLocaleString()}
+                    RD$ {Number(plan.monthlyDop).toLocaleString()}
                     <span className="text-xs font-semibold text-slate-400"> / mes</span>
                   </div>
                   <div className="inline-block mt-2 px-3 py-1 rounded-lg bg-[#10B981]/15 text-[#0B132B] text-xs font-extrabold">
@@ -172,7 +187,7 @@ export function PlanesPage() {
                 <div className="space-y-2 pt-1">
                   <div className="text-[11px] font-extrabold uppercase text-[#10B981]">Incluye:</div>
                   <ul className="space-y-2 text-xs text-slate-700">
-                    {plan.covers.map((c, i) => (
+                    {(plan.covers || []).map((c, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <Check className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
                         <span>{c}</span>
@@ -184,7 +199,7 @@ export function PlanesPage() {
                 <div className="space-y-1.5 pt-2 border-t border-slate-100">
                   <div className="text-[11px] font-extrabold uppercase text-slate-400">Qué NO cubre:</div>
                   <ul className="space-y-1.5 text-[11px] text-slate-500">
-                    {plan.notCovered.map((nc, i) => (
+                    {(plan.notCovered || []).map((nc, i) => (
                       <li key={i} className="flex items-start gap-1.5">
                         <X className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                         <span>{nc}</span>
@@ -195,7 +210,7 @@ export function PlanesPage() {
               </div>
 
               <EwbLink
-              to={`/cotizar?plan=${encodeURIComponent(plan.name)}`}
+                to={`/cotizar?plan=${encodeURIComponent(plan.name)}`}
                 className={`mt-6 w-full py-3 rounded-xl text-center text-xs sm:text-sm font-bold block ${
                   plan.popular
                     ? 'bg-[#1D4ED8] text-white hover:bg-[#1e40af]'
@@ -209,7 +224,6 @@ export function PlanesPage() {
         </div>
       </section>
 
-      {/* BANNER ESTRATÉGICO: COTIZA TU PROPIO PLAN */}
       <section className="py-12 px-4 sm:px-6 lg:px-8 bg-slate-50 border-b border-slate-200">
         <div className="max-w-5xl mx-auto rounded-3xl bg-[#0B132B] text-white p-7 sm:p-10 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
@@ -241,7 +255,6 @@ export function PlanesPage() {
         </div>
       </section>
 
-      {/* CALCULADORA DE CUOTAS Y DESCUENTO POR PLAZO (SIN DATOS INTERNOS DE GANANCIA) */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-5xl mx-auto bg-slate-50 border border-slate-200 rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-6 space-y-5">

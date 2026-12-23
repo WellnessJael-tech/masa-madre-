@@ -17,6 +17,7 @@ import { addMonths, monthOf } from '../src/utils/teseoEngine.js';
 import { registerPortalRoutes } from './portalRoutes.js';
 import { registerQuoteRoutes } from './quotesRoutes.js';
 import { registerBillingRoutes } from './billingRoutes.js';
+import { registerStorefrontRoutes, ensureStorefrontSeed } from './storefrontRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1314,11 +1315,13 @@ const portal = registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRET
 const { runTeseoCycle } = portal;
 registerQuoteRoutes({ app, prisma, authenticateToken, ...portal });
 registerBillingRoutes({ app, prisma, ...portal });
+registerStorefrontRoutes({ app, prisma, authenticateToken, requireDbaRole });
 
 seedDatabaseIfEmpty()
   .then(() => {
     app.listen(PORT, () => {
-      console.log(`Titanium Core Backend + Prisma SQLite activo en http://localhost:${PORT}`);
+      console.log(`Titanium Core Backend + Prisma PostgreSQL activo en http://localhost:${PORT}`);
+      ensureStorefrontSeed(prisma).catch((e) => console.error('[storefront seed]', e.message));
       runTeseoCycle().catch((e) => console.error("[teseo]", e.message));
       setInterval(() => runTeseoCycle().catch((e) => console.error("[teseo]", e.message)), 60 * 60 * 1000);
     });

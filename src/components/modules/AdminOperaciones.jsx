@@ -1,8 +1,6 @@
 // src/components/modules/AdminOperaciones.jsx
-// Vista única de Administrador: semáforo de clientes, cobros reales vs pendientes,
-// bandeja de solicitudes y alta rápida. Fuente de verdad: Prisma vía Servidor/index.js.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, Plus, ShieldCheck, Inbox, Send } from 'lucide-react';
+import { RefreshCw, Plus, ShieldCheck, Inbox, Send, Sliders } from 'lucide-react';
 import { titaniumApi } from '../../services/titaniumApi';
 
 const getToken = () => localStorage.getItem('titanium_jwt_token');
@@ -28,6 +26,15 @@ const FILTERS = [
 
 const semaforoOf = (c) => (c.status === 'EN_VALIDACION' ? 'LEAD' : c.billing?.state || 'LEAD');
 
+function parseTransfer(body) {
+  try { return JSON.parse(body || '{}') || {}; } catch { return {}; }
+}
+
+function policyBadge(c) {
+  if (Number(c.suspendAfterDays) > 0) return `${c.suspendAfterDays} días (estricto)`;
+  return `${Number(c.suspendAfterMonths) > 0 ? c.suspendAfterMonths : 3} mes(es)`;
+}
+
 function useAdminData() {
   const [state, setState] = useState({ summary: null, clients: [], error: null, loading: true });
   const load = useCallback(async () => {
@@ -41,7 +48,6 @@ function useAdminData() {
     }
   }, []);
   useEffect(() => {
-     
     load();
     const t = setInterval(load, 30000);
     return () => clearInterval(t);
@@ -57,7 +63,6 @@ const Pill = ({ tone = 'neutral', children }) => (
 
 const inputCls = 'w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-100 outline-none focus:border-sky-500';
 
-/** Resumen de facturación + provisión + bandeja de solicitudes (Overview). */
 export const ResumenCobros = () => {
   const { summary, error, reload } = useAdminData();
   const [reply, setReply] = useState({});
@@ -79,12 +84,19 @@ export const ResumenCobros = () => {
   };
 
   const confirmTransfer = async (m) => {
-    let d = {};
-    try { d = JSON.parse(m.body); } catch { /* ignore */ }
-    if (!m.clientId || !(d.amount > 0)) return setMsg('La transferencia no trae un monto válido.');
+    const d = parseTransfer(m.body);
+    if (!m.clientId || !(Number(d.amount) > 0)) return setMsg('La transferencia no trae un monto válido.');
     try {
-      await titaniumApi.confirmPayment(getToken(), { clientId: m.clientId, amountDop: d.amount, kind: 'TRANSFERENCIA', months: d.months, reference: d.reference, bank: d.bank, messageId: m.id });
-      setMsg(`Transferencia ${d.reference} confirmada y aplicada.`);
+      await titaniumApi.confirmPayment(getToken(), {
+        clientId: m.clientId,
+        amountDop: Number(d.amount),
+        kind: 'TRANSFERENCIA',
+        months: d.months ? Number(d.months) : undefined,
+        reference: d.reference || '',
+        bank: d.bank || '',
+        messageId: m.id
+      });
+      setMsg(`Transferencia ${d.reference || ''} confirmada y aplicada.`);
       reload();
     } catch (err) { setMsg(err.message); }
   };
@@ -124,30 +136,46 @@ export const ResumenCobros = () => {
         {msg && <p className="mb-2 text-[11px] text-sky-300">{msg}</p>}
         {pendingMessages.length === 0 && <p className="text-xs text-slate-500">Sin solicitudes pendientes.</p>}
         <ul className="space-y-2">
-          {pendingMessages.map((m) => (
-            <li key={m.id} className="rounded-lg border border-slate-800 p-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <Pill tone={m.tag === 'LEAD' ? 'neutral' : 'success'}>{m.tag === 'LEAD' ? 'LEAD' : 'CLIENTE OFICIAL'}</Pill>
-                {m.product && <Pill tone="primary">{m.product}</Pill>}
-                <b className="text-slate-100">{m.client}</b> <span className="text-slate-400">{m.subject}</span>
-              </div>
-              <div className="mt-2 flex gap-2">
-                <input className={inputCls} placeholder="Responder…" value={reply[m.id] || ''} onChange={(e) => setReply((r) => ({ ...r, [m.id]: e.target.value }))} />
-                <button type="button" onClick={() => answer(m)} className="rounded-md bg-sky-600 px-2 text-white" aria-label="Enviar respuesta"><Send className="h-3.5 w-3.5" /></button>
-                {m.kind === 'TRANSFERENCIA' && <button type="button" onClick={() => confirmTransfer(m)} className="rounded-md bg-emerald-600 px-2 text-[11px] font-bold text-white">Confirmar pago</button>}
-                <button type="button" onClick={async () => { await titaniumApi.markMessageHandled(getToken(), m.id); reload(); }} className="rounded-md border border-slate-700 px-2 text-[11px] text-slate-300">Atendido</button>
-              </div>
-            </li>
-          ))}
+          {pendingMessages.map((m) => {
+            const tr = m.kind === 'TRANSFERENCIA' ? parseTransfer(m.body) : null;
+            return (
+              <li key={m.id} className="rounded-lg border border-slate-800 p-2.5 space-y-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <Pill tone={m.tag === 'LEAD' ? 'neutral' : 'success'}>{m.tag === 'LEAD' ? 'LEAD' : 'CLIENTE OFICIAL'}</Pill>
+                  {m.product && <Pill tone="primary">{m.product}</Pill>}
+                  <b className="text-slate-100">{m.client}</b>
+                  <span className="text-slate-400">{m.subject}</span>
+                </div>
+                {tr && (
+                  <div className="flex flex-wrap gap-3 rounded-md bg-slate-950 border border-emerald-500/25 px-2.5 py-1.5 text-[11px] text-slate-200 font-mono">
+                    <span>Monto: <b className="text-emerald-300">{dop(tr.amount)}</b></span>
+                    {tr.months && <span>Meses: <b>{tr.months}</b></span>}
+                    {tr.reference && <span>Ref: <b>{tr.reference}</b></span>}
+                    {tr.bank && <span>Banco: <b>{tr.bank}</b></span>}
+                    {tr.periodTo && <span>Hasta: <b>{tr.periodTo}</b></span>}
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <input className={inputCls} placeholder="Responder…" value={reply[m.id] || ''} onChange={(e) => setReply((r) => ({ ...r, [m.id]: e.target.value }))} />
+                  <button type="button" onClick={() => answer(m)} className="rounded-md bg-sky-600 px-2 text-white" aria-label="Enviar respuesta"><Send className="h-3.5 w-3.5" /></button>
+                  {m.kind === 'TRANSFERENCIA' && <button type="button" onClick={() => confirmTransfer(m)} className="rounded-md bg-emerald-600 px-2.5 text-[11px] font-bold text-white whitespace-nowrap">Confirmar pago</button>}
+                  <button type="button" onClick={async () => { await titaniumApi.markMessageHandled(getToken(), m.id); reload(); }} className="rounded-md border border-slate-700 px-2 text-[11px] text-slate-300">Atendido</button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>
   );
 };
 
-const EMPTY_CLIENT = { name: '', url: '', dbEngine: 'PostgreSQL 16', planName: 'Plan Fundador', planColor: 'success', billingDay: 5, monthlyFee: 5000, accountEmail: '' };
+const EMPTY_CLIENT = {
+  name: '', url: '', dbEngine: 'PostgreSQL 16', planName: 'Plan Fundador',
+  planColor: 'success', billingDay: 5, monthlyFee: 5000, accountEmail: '',
+  suspendAfterMonths: 3, suspendAfterDays: ''
+};
 
-/** Semáforo de clientes con filtros, alta rápida y confirmación de pagos (ClientesEnterprise). */
 export const SemaforoClientes = () => {
   const { summary, clients, error, reload } = useAdminData();
   const [filter, setFilter] = useState('TODOS');
@@ -155,6 +183,8 @@ export const SemaforoClientes = () => {
   const [form, setForm] = useState(EMPTY_CLIENT);
   const [paying, setPaying] = useState(null);
   const [pay, setPay] = useState({ kind: 'MENSUAL', amountDop: '', months: '', reference: '' });
+  const [policyEdit, setPolicyEdit] = useState(null);
+  const [policyForm, setPolicyForm] = useState({ suspendAfterMonths: 3, suspendAfterDays: '' });
   const [note, setNote] = useState(null);
 
   const rows = useMemo(
@@ -166,15 +196,51 @@ export const SemaforoClientes = () => {
   const createClient = async (e) => {
     e.preventDefault();
     try {
-      await titaniumApi.createClientQuick(getToken(), { ...form, billingDay: Number(form.billingDay), monthlyFee: Number(form.monthlyFee) });
+      const res = await titaniumApi.createClientQuick(getToken(), {
+        name: form.name, url: form.url, dbEngine: form.dbEngine,
+        planName: form.planName, planColor: form.planColor,
+        billingDay: Number(form.billingDay), monthlyFee: Number(form.monthlyFee),
+        accountEmail: form.accountEmail
+      });
+      const cid = res?.client?.id;
+      if (cid && (Number(form.suspendAfterMonths) !== 3 || String(form.suspendAfterDays).trim() !== '')) {
+        await titaniumApi.updateClientBillingPolicy(getToken(), cid, {
+          suspendAfterMonths: Number(form.suspendAfterMonths) || 3,
+          suspendAfterDays: String(form.suspendAfterDays).trim() ? Number(form.suspendAfterDays) : null
+        });
+      }
       setForm(EMPTY_CLIENT); setAdding(false); setNote({ ok: true, text: 'Cliente creado.' }); reload();
     } catch (err) { setNote({ ok: false, text: err.message }); }
   };
 
   const openPay = (c) => {
+    setPolicyEdit(null);
     setPaying(c.id);
     setPay({ kind: 'MENSUAL', amountDop: c.billing?.reactivationDop > 0 ? c.billing.reactivationDop : c.monthlyFee, months: '', reference: '' });
   };
+
+  const openPolicy = (c) => {
+    setPaying(null);
+    setPolicyEdit(c.id);
+    setPolicyForm({
+      suspendAfterMonths: Number(c.suspendAfterMonths) > 0 ? c.suspendAfterMonths : 3,
+      suspendAfterDays: Number(c.suspendAfterDays) > 0 ? String(c.suspendAfterDays) : ''
+    });
+  };
+
+  const savePolicy = async (e) => {
+    e.preventDefault();
+    try {
+      await titaniumApi.updateClientBillingPolicy(getToken(), policyEdit, {
+        suspendAfterMonths: Number(policyForm.suspendAfterMonths) || 3,
+        suspendAfterDays: String(policyForm.suspendAfterDays).trim() ? Number(policyForm.suspendAfterDays) : null
+      });
+      setPolicyEdit(null);
+      setNote({ ok: true, text: 'Regla de corte actualizada.' });
+      reload();
+    } catch (err) { setNote({ ok: false, text: err.message }); }
+  };
+
   const confirmPay = async (e) => {
     e.preventDefault();
     try {
@@ -192,7 +258,18 @@ export const SemaforoClientes = () => {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-extrabold text-white">Semáforo de Clientes</h2>
         <div className="flex gap-2">
-          <button type="button" onClick={async () => { const r = await titaniumApi.runTeseoCycle(getToken()); setNote({ ok: true, text: `Ciclo Teseo: ${r.summary.reminders} recordatorios, ${r.summary.mora} mora, ${r.summary.suspended} suspendidos.` }); reload(); }} className="inline-flex items-center gap-1 rounded-md border border-slate-700 px-2 py-1 text-[11px] text-slate-200"><RefreshCw className="h-3 w-3" /> Ciclo Teseo</button>
+          <button
+            type="button"
+            onClick={async () => {
+              const r = await titaniumApi.runTeseoCycle(getToken());
+              const wa = r.summary.whatsappQueued ? `, ${r.summary.whatsappQueued} WhatsApp en cola` : '';
+              setNote({ ok: true, text: `Ciclo Teseo: ${r.summary.reminders} recordatorios, ${r.summary.mora} mora, ${r.summary.suspended} suspendidos${wa}.` });
+              reload();
+            }}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-700 px-2 py-1 text-[11px] text-slate-200"
+          >
+            <RefreshCw className="h-3 w-3" /> Ciclo Teseo
+          </button>
           <button type="button" onClick={async () => { const r = await titaniumApi.verifyLedger(getToken()); setNote({ ok: r.ok, text: r.ok ? `Libro íntegro (${r.checked} registros).` : `Libro alterado en ${r.brokenAt}` }); }} className="inline-flex items-center gap-1 rounded-md border border-slate-700 px-2 py-1 text-[11px] text-slate-200"><ShieldCheck className="h-3 w-3" /> Verificar libro</button>
           <button type="button" onClick={() => setAdding((v) => !v)} className="inline-flex items-center gap-1 rounded-md bg-sky-600 px-2 py-1 text-[11px] font-bold text-white"><Plus className="h-3 w-3" /> Alta rápida</button>
         </div>
@@ -201,7 +278,7 @@ export const SemaforoClientes = () => {
       {note && <p role="status" className={`mt-2 text-[11px] ${note.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{note.text}</p>}
 
       {adding && (
-        <form onSubmit={createClient} className="mt-3 grid gap-2 rounded-lg border border-slate-800 p-3 sm:grid-cols-2 lg:grid-cols-4">
+        <form onSubmit={createClient} className="mt-3 grid gap-2 rounded-lg border border-slate-800 p-3 sm:grid-cols-2 lg:grid-cols-5">
           <input required className={inputCls} placeholder="Nombre del cliente" value={form.name} onChange={set('name')} />
           <input className={inputCls} placeholder="URL (https://…)" value={form.url} onChange={set('url')} />
           <select className={inputCls} value={form.dbEngine} onChange={set('dbEngine')}>
@@ -213,8 +290,10 @@ export const SemaforoClientes = () => {
           </select>
           <input type="number" min="1" max="31" className={inputCls} placeholder="Día de corte" value={form.billingDay} onChange={set('billingDay')} />
           <input type="number" min="0" className={inputCls} placeholder="Mensualidad RD$" value={form.monthlyFee} onChange={set('monthlyFee')} />
-          <input type="email" className={inputCls} placeholder="Correo de cuenta del portal (opcional)" value={form.accountEmail} onChange={set('accountEmail')} />
-          <button type="submit" className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white sm:col-span-2 lg:col-span-4">Crear cliente</button>
+          <input type="number" min="1" max="12" className={inputCls} placeholder="Corte meses (3)" value={form.suspendAfterMonths} onChange={set('suspendAfterMonths')} />
+          <input type="number" min="1" max="365" className={inputCls} placeholder="Corte días estricto (opc.)" value={form.suspendAfterDays} onChange={set('suspendAfterDays')} />
+          <input type="email" className={inputCls} placeholder="Correo portal (opcional)" value={form.accountEmail} onChange={set('accountEmail')} />
+          <button type="submit" className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white sm:col-span-2 lg:col-span-5">Crear cliente</button>
         </form>
       )}
 
@@ -229,9 +308,9 @@ export const SemaforoClientes = () => {
 
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-[11px]">
-          <thead className="text-slate-400"><tr>{['Cliente', 'Plan', 'Corte', 'Pagado hasta', 'Estado', 'Saldo + mora', ''].map((h) => <th key={h} className="px-2 py-1.5 font-semibold">{h}</th>)}</tr></thead>
+          <thead className="text-slate-400"><tr>{['Cliente', 'Plan', 'Corte', 'Regla', 'Pagado hasta', 'Estado', 'Saldo + mora', ''].map((h) => <th key={h} className="px-2 py-1.5 font-semibold">{h}</th>)}</tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={7} className="px-2 py-4 text-center text-slate-500">Sin clientes en este filtro. Usa “Alta rápida” para registrar el primero.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={8} className="px-2 py-4 text-center text-slate-500">Sin clientes en este filtro. Usa “Alta rápida” para registrar el primero.</td></tr>}
             {rows.map((c) => {
               const sem = SEMAFORO[semaforoOf(c)] || SEMAFORO.LEAD;
               return (
@@ -240,18 +319,34 @@ export const SemaforoClientes = () => {
                     <td className="px-2 py-2"><b>{c.name}</b><br /><span className="text-slate-500">{c.url || c.dbEngine}</span></td>
                     <td className="px-2 py-2"><Pill tone={c.planColor}>{c.planName}</Pill></td>
                     <td className="px-2 py-2">Día {c.billingDay}</td>
+                    <td className="px-2 py-2 text-slate-300">{policyBadge(c)}</td>
                     <td className="px-2 py-2">{c.paidThroughMonth || '—'}</td>
                     <td className="px-2 py-2">
                       <span className="inline-flex items-center gap-1.5"><i className={`h-2.5 w-2.5 rounded-full ${sem.dot}`} />{sem.label}</span>
                       {c.isDown && <span className="ml-2 rounded bg-red-500/20 px-1.5 text-red-300">CAÍDA</span>}
                     </td>
                     <td className="px-2 py-2">{c.billing ? dop(c.billing.reactivationDop) : '—'}</td>
-                    <td className="px-2 py-2 text-right">
+                    <td className="px-2 py-2 text-right whitespace-nowrap space-x-1.5">
+                      <button type="button" onClick={() => openPolicy(c)} className="inline-flex items-center gap-1 rounded-md border border-slate-600 px-2 py-1 text-slate-200 hover:border-sky-400">
+                        <Sliders className="h-3 w-3" /> Regla
+                      </button>
                       {c.monthlyFee > 0 && <button type="button" onClick={() => openPay(c)} className="rounded-md border border-emerald-500/50 px-2 py-1 text-emerald-300">Registrar pago</button>}
                     </td>
                   </tr>
+                  {policyEdit === c.id && (
+                    <tr><td colSpan={8} className="bg-slate-950 px-2 py-2">
+                      <form onSubmit={savePolicy} className="flex flex-wrap items-center gap-2">
+                        <span className="text-slate-400">Corte por meses (1–12):</span>
+                        <input required type="number" min="1" max="12" className={`${inputCls} w-20`} value={policyForm.suspendAfterMonths} onChange={(e) => setPolicyForm((p) => ({ ...p, suspendAfterMonths: e.target.value }))} />
+                        <span className="text-slate-400">o corte estricto por días (vacío = usar meses):</span>
+                        <input type="number" min="1" max="365" className={`${inputCls} w-24`} placeholder="Ej. 10" value={policyForm.suspendAfterDays} onChange={(e) => setPolicyForm((p) => ({ ...p, suspendAfterDays: e.target.value }))} />
+                        <button type="submit" className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-bold text-white">Guardar regla</button>
+                        <button type="button" onClick={() => setPolicyEdit(null)} className="rounded-md border border-slate-700 px-2 py-1 text-slate-300">×</button>
+                      </form>
+                    </td></tr>
+                  )}
                   {paying === c.id && (
-                    <tr><td colSpan={7} className="bg-slate-950 px-2 py-2">
+                    <tr><td colSpan={8} className="bg-slate-950 px-2 py-2">
                       <form onSubmit={confirmPay} className="grid gap-2 sm:grid-cols-5">
                         <select className={inputCls} value={pay.kind} onChange={(e) => setPay((p) => ({ ...p, kind: e.target.value }))}>
                           <option value="MENSUAL">Mensual</option><option value="ADELANTADO">Adelantado</option><option value="TRANSFERENCIA">Transferencia</option>
@@ -275,7 +370,6 @@ export const SemaforoClientes = () => {
 
 const fmtSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(2)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
-/** Registro de respaldos cifrados de Fortress (tabla BackupLog). */
 export const BackupLogPanel = () => {
   const [logs, setLogs] = useState([]);
   const [error, setError] = useState(null);

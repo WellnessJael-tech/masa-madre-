@@ -2,8 +2,19 @@
 import React, { useState } from 'react';
 import {
   Home, Briefcase, Shield, Database, Orbit,
-  Users, Building2, Receipt, ChevronRight, Activity
+  Users, Building2, Receipt, ChevronRight, Store
 } from 'lucide-react';
+
+function TitaniumMark({ className = 'w-7 h-7' }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" className={className} role="img" aria-label="Titanium ERP">
+      <polygon points="24,3 42,13.5 42,34.5 24,45 6,34.5 6,13.5" fill="#0F172A" stroke="#334155" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M12.5 13.5 H35.5 L33.5 18.5 H14.5 Z" fill="#F8FAFC" />
+      <rect x="21" y="18.5" width="6" height="3" fill="#2563EB" />
+      <path d="M21 21.5 H27 V33 L24 36 L21 33 Z" fill="#F8FAFC" />
+    </svg>
+  );
+}
 
 export const Sidebar = ({ activeModule, onSelectModule, activeSubTab, onSelectSubTab }) => {
   const [portfolioMenuOpen, setPortfolioMenuOpen] = useState(false);
@@ -21,21 +32,18 @@ export const Sidebar = ({ activeModule, onSelectModule, activeSubTab, onSelectSu
       className="w-16 bg-slate-950 border-r border-slate-800/90 flex flex-col items-center py-4 justify-between relative z-40 shrink-0 select-none"
       onMouseLeave={() => setPortfolioMenuOpen(false)}
     >
-      {/* Logo / Pulso Superior */}
       <div className="flex flex-col items-center gap-5 w-full">
         <button
           onClick={() => handleSubNavigation('overview')}
-          className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 hover:bg-sky-500/20 transition"
-          title="Titanium Core ERP — Vista General"
+          className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center hover:border-blue-500/60 transition"
+          title="Titanium ERP — Vista General"
         >
-          <Activity className="w-5 h-5" />
+          <TitaniumMark className="w-7 h-7" />
         </button>
 
         <div className="w-8 h-px bg-slate-800" />
 
-        {/* Navegación Principal */}
         <nav className="flex flex-col items-center gap-3 w-full px-2">
-          {/* Inicio / Overview */}
           <button
             onClick={() => handleSubNavigation('overview')}
             title="Inicio & Resumen Ejecutivo"
@@ -48,7 +56,6 @@ export const Sidebar = ({ activeModule, onSelectModule, activeSubTab, onSelectSu
             <Home className="w-5 h-5" />
           </button>
 
-          {/* Portafolio con Submenús Flotantes */}
           <div
             className="relative w-full flex justify-center"
             onMouseEnter={() => setPortfolioMenuOpen(true)}
@@ -56,7 +63,7 @@ export const Sidebar = ({ activeModule, onSelectModule, activeSubTab, onSelectSu
             <button
               onClick={() => {
                 handleSubNavigation('portfolio', 'command');
-                setPortfolioMenuOpen(prev => !prev);
+                setPortfolioMenuOpen((prev) => !prev);
               }}
               title="Portafolio Empresarial (Clientes, Empleados y Contabilidad)"
               className={`w-11 h-11 rounded-xl flex items-center justify-center transition relative ${
@@ -69,7 +76,6 @@ export const Sidebar = ({ activeModule, onSelectModule, activeSubTab, onSelectSu
               <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 absolute right-1.5 bottom-1.5" />
             </button>
 
-            {/* Submenú Flotante Limpio */}
             {portfolioMenuOpen && (
               <div className="absolute left-14 top-0 w-64 bg-slate-900/98 backdrop-blur-md border border-slate-800 rounded-2xl p-2.5 shadow-2xl space-y-1 z-50">
                 <div className="px-3 py-1.5 border-b border-slate-800/80 mb-1">
@@ -138,10 +144,21 @@ export const Sidebar = ({ activeModule, onSelectModule, activeSubTab, onSelectSu
             )}
           </div>
 
-          {/* Sentinel SOC & Redes */}
+          <button
+            onClick={() => handleSubNavigation('storefront')}
+            title="EWB Storefront — Planes, Campaña, Badges y Bancos"
+            className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${
+              activeModule === 'storefront'
+                ? 'bg-blue-500/20 text-blue-400 border border-blue-500/40 shadow-sm'
+                : 'text-slate-400 hover:text-white hover:bg-slate-900'
+            }`}
+          >
+            <Store className="w-5 h-5" />
+          </button>
+
           <button
             onClick={() => handleSubNavigation('sentinel')}
-            title="Sentinel SOC, Topología & Wireshark DPI"
+            title="Sentinel SOC, Topología & Redes"
             className={`w-11 h-11 rounded-xl flex items-center justify-center transition ${
               activeModule === 'sentinel'
                 ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40 shadow-sm'
@@ -151,7 +168,6 @@ export const Sidebar = ({ activeModule, onSelectModule, activeSubTab, onSelectSu
             <Shield className="w-5 h-5" />
           </button>
 
-          {/* Base de Datos & Auditoría */}
           <button
             onClick={() => handleSubNavigation('fortress')}
             title="Fortress DB & Cumplimiento Legal"
@@ -166,7 +182,6 @@ export const Sidebar = ({ activeModule, onSelectModule, activeSubTab, onSelectSu
         </nav>
       </div>
 
-      {/* Núcleo Inferior: Constelación de Motores (Reemplaza el icono $) */}
       <div className="flex flex-col items-center gap-3 w-full px-2">
         <div className="w-8 h-px bg-slate-800" />
         <button

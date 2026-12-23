@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   LogOut, CreditCard, Building, Copy, Check, Clock, Receipt, Lock, MessageCircle,
   CalendarDays, FileText, Send, Inbox, ClipboardList, Video, AlertTriangle,
@@ -59,16 +59,16 @@ function CardBrandLogos() {
   );
 }
 
-// ───────────────────────── Facturación ─────────────────────────
 function BillingPanel({ token, billing, onChanged }) {
   const [months, setMonths] = useState(billing?.defaultMonths || 1);
   const [quote, setQuote] = useState(null);
   const [method, setMethod] = useState(billing?.methods?.card ? 'card' : 'transfer');
   const [ref, setRef] = useState('');
   const [bankName, setBankName] = useState('');
+  const [selectedBankIdx, setSelectedBankIdx] = useState(0);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copiedKey, setCopiedKey] = useState('');
   const cfg = getSiteConfig();
 
   useEffect(() => {
@@ -93,7 +93,21 @@ function BillingPanel({ token, billing, onChanged }) {
     );
   }
 
-  const bank = billing.bank || cfg.bankAccount;
+  const bankList = Array.isArray(billing.banks) && billing.banks.length > 0
+    ? billing.banks
+    : billing.bank?.accountNumber
+      ? [billing.bank]
+      : cfg.bankAccount?.accountNumber
+        ? [cfg.bankAccount]
+        : [];
+  const safeIdx = Math.min(selectedBankIdx, Math.max(0, bankList.length - 1));
+  const activeBank = bankList[safeIdx] || null;
+  const copyVal = (key, text) => {
+    navigator.clipboard?.writeText(String(text || ''));
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(''), 2000);
+  };
+
   const set = (n) => setMonths(Math.min(billing.maxMonths, Math.max(billing.minMonths, Number(n) || billing.minMonths)));
 
   async function payCard() {
@@ -113,7 +127,12 @@ function BillingPanel({ token, billing, onChanged }) {
     setBusy(true);
     setMsg(null);
     try {
-      await titaniumApi.portalPayTransfer(token, { months, reference: ref, bank: bankName });
+      const destLabel = activeBank?.bank || '';
+      const originLabel = bankName.trim();
+      const combinedBank = originLabel && destLabel
+        ? `${originLabel} → ${destLabel}`
+        : (originLabel || destLabel);
+      await titaniumApi.portalPayTransfer(token, { months, reference: ref, bank: combinedBank.slice(0, 80), bankAccountId: activeBank?.id && activeBank.id !== 'env-default' ? activeBank.id : null });
       setRef('');
       setMsg({ ok: true, text: 'Referencia registrada. EWB la verificará y acreditará tu pago.' });
       onChanged();
@@ -220,21 +239,59 @@ function BillingPanel({ token, billing, onChanged }) {
             </div>
           ) : (
             <form onSubmit={payTransfer} className="space-y-3">
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1">
-                <p><strong>Banco:</strong> {bank?.bank || '—'}</p>
-                <p><strong>Titular:</strong> {bank?.holder || '—'}</p>
-                <p><strong>Cuenta:</strong> {bank?.accountNumber || '—'} {bank?.accountType ? `· ${bank.accountType}` : ''}</p>
-                <p className="flex items-center gap-2">
-                  <strong>Código de transferencia:</strong> {billing.transferCode}
-                  <button type="button" onClick={() => { navigator.clipboard?.writeText(billing.transferCode); setCopied(true); setTimeout(() => setCopied(false), 2000); }} className="text-[#1D4ED8]" aria-label="Copiar código">
-                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  </button>
-                </p>
-                <p className="text-slate-500">Transfiere exactamente <strong>{quote ? dop(quote.totalDop) : '…'}</strong> e indica abajo la referencia.</p>
-              </div>
+              {bankList.length > 1 && (
+                <div className="space-y-1.5">
+                  <span className={labelCls}>Elige la cuenta EWB destino</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {bankList.map((b, idx) => (
+                      <button
+                        key={b.id || `${b.bank}-${idx}`}
+                        type="button"
+                        onClick={() => setSelectedBankIdx(idx)}
+                        className={`p-2.5 rounded-xl border text-left text-xs transition ${
+                          idx === safeIdx
+                            ? 'border-[#1D4ED8] bg-[#1D4ED8]/5 text-[#0B132B] font-bold'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span>{b.bank}</span>
+                          <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">{b.currency || 'DOP'}</span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 mt-0.5">{b.alias || b.accountType}{b.isDefault ? ' · Principal' : ''}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeBank ? (
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+                  <p><strong>Banco:</strong> {activeBank.bank}</p>
+                  <p><strong>Titular:</strong> {activeBank.holder}</p>
+                  <p className="flex items-center gap-2">
+                    <span><strong>Cuenta:</strong> {activeBank.accountNumber} {activeBank.accountType ? `· ${activeBank.accountType}` : ''} {activeBank.currency ? `(${activeBank.currency})` : ''}</span>
+                    <button type="button" onClick={() => copyVal('acc', activeBank.accountNumber)} className="text-[#1D4ED8]" aria-label="Copiar cuenta">
+                      {copiedKey === 'acc' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </p>
+                  <p className="flex items-center gap-2">
+                    <strong>Código de transferencia:</strong> {billing.transferCode}
+                    <button type="button" onClick={() => copyVal('code', billing.transferCode)} className="text-[#1D4ED8]" aria-label="Copiar código">
+                      {copiedKey === 'code' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    </button>
+                  </p>
+                  <p className="text-slate-500">Transfiere exactamente <strong>{quote ? dop(quote.totalDop) : '…'}</strong> e indica abajo la referencia.</p>
+                </div>
+              ) : (
+                <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
+                  Aún no hay cuentas bancarias publicadas. Escríbenos por WhatsApp para recibir los datos de transferencia.
+                </div>
+              )}
+
               <div className="grid sm:grid-cols-2 gap-3">
                 <div><label className={labelCls}>Referencia *</label><input required value={ref} onChange={(e) => setRef(e.target.value)} className={inputCls} /></div>
-                <div><label className={labelCls}>Banco de origen</label><input value={bankName} onChange={(e) => setBankName(e.target.value)} className={inputCls} /></div>
+                <div><label className={labelCls}>Banco de origen</label><input value={bankName} onChange={(e) => setBankName(e.target.value)} className={inputCls} placeholder="Ej. Popular, BHD, Banreservas" /></div>
               </div>
               <button type="submit" disabled={busy || !quote} className="w-full py-3 rounded-xl bg-[#10B981] hover:bg-emerald-500 disabled:opacity-50 text-[#0B132B] font-extrabold text-sm">Reportar transferencia</button>
             </form>
@@ -287,7 +344,6 @@ function BillingPanel({ token, billing, onChanged }) {
   );
 }
 
-// ───────────────────────── Cotizaciones ─────────────────────────
 function QuotesPanel({ quotes }) {
   if (quotes.length === 0) {
     return (
@@ -324,7 +380,6 @@ function QuotesPanel({ quotes }) {
   );
 }
 
-// ───────────────────────── Mensajes ─────────────────────────
 function MailPanel({ token, messages, onChanged }) {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -361,7 +416,6 @@ function MailPanel({ token, messages, onChanged }) {
   );
 }
 
-// ───────────────────────── Página ─────────────────────────
 export function PortalPage() {
   const [token, setToken] = useState(getToken);
   const [data, setData] = useState({ me: null, quotes: [], billing: null });
@@ -385,11 +439,9 @@ export function PortalPage() {
   }, [logout]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (token) load();
   }, [token, load]);
 
-  // Tras pagar con tarjeta el crédito llega por webhook: refresca unos segundos.
   useEffect(() => {
     if (payBanner !== 'ok' || !token) return undefined;
     const timers = [3000, 7000, 15000].map((ms) => setTimeout(load, ms));

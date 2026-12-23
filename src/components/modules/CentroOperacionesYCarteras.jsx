@@ -467,7 +467,7 @@ export const CentroOperacionesYCarteras = ({ employees = [] }) => {
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
               <input
                 type="text"
-                placeholder="Título (ej. Contrato 2 Años Banco BHD, Mantenimiento...)..."
+                placeholder="Título del evento o contrato..."
                 value={evTitle}
                 onChange={(e) => setEvTitle(e.target.value)}
                 className="md:col-span-4 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"

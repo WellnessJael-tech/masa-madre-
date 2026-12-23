@@ -1,3 +1,4 @@
+import { sendWhatsApp, ownerNumber } from './whatsapp.js';
 // Servidor/portalRoutes.js
 // Portal del cliente, leads, cobranza Teseo, webhook Sentinel y registro Fortress.
 // Fuente de verdad: Prisma. Los tokens de cuentas de clientes se firman con un secreto DISTINTO
@@ -308,16 +309,55 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
     provisionDop: p.provisionDop, createdAt: new Date(p.createdAt).toISOString(), prevHash: p.prevHash
   });
 
-  function recordPayment({ client, kind, amountDop, months, periodFrom, periodTo, reference, bank }) {
+  async function resolveBankAccountId(tx, { bankAccountId, bank, reference }) {
+    if (bankAccountId && bankAccountId !== 'env-default') {
+      const found = await tx.bankAccount.findUnique({ where: { id: bankAccountId }, select: { id: true } });
+      if (found) return found.id;
+    }
+    if (!bank || String(reference || '').startsWith('stripe:')) return null;
+    let destText = String(bank);
+    if (destText.includes('→')) destText = destText.split('→').pop();
+    const needle = destText.trim().toLowerCase();
+    if (needle.length < 2) return null;
+    const all = await tx.bankAccount.findMany({ select: { id: true, bank: true, alias: true } });
+    const exact = all.find((b) => b.bank.toLowerCase() === needle || (b.alias && b.alias.toLowerCase() === needle));
+    if (exact) return exact.id;
+    const partial = all.find((b) => needle.includes(b.bank.toLowerCase()) || (b.alias && b.alias.length >= 3 && needle.includes(b.alias.toLowerCase())));
+    return partial?.id || null;
+  }
+
+  function recordPayment({ client, kind, amountDop, months, periodFrom, periodTo, reference, bank, bankAccountId = null, paymentCode = '' }) {
     return prisma.$transaction(async (tx) => {
+      const resolvedBankId = await resolveBankAccountId(tx, { bankAccountId, bank, reference });
       const last = await tx.paymentRecord.findFirst({ orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] });
       const base = {
         clientId: client.id, kind, amountDop, months, periodFrom, periodTo, reference,
         provisionDop: doubleSalaryProvision(amountDop), createdAt: new Date(), prevHash: last?.hash || ''
       };
-      return tx.paymentRecord.create({
-        data: { clientId: client.id, kind, amountDop, monthsCovered: months, periodFrom, periodTo, reference, bank, provisionDop: base.provisionDop, prevHash: base.prevHash, createdAt: base.createdAt, hash: sha256(canonicalOf(base)) }
+      const created = await tx.paymentRecord.create({
+        data: {
+          clientId: client.id, kind, amountDop, monthsCovered: months, periodFrom, periodTo, reference, bank,
+          bankAccountId: resolvedBankId,
+          provisionDop: base.provisionDop, prevHash: base.prevHash, createdAt: base.createdAt, hash: sha256(canonicalOf(base))
+        }
       });
+      if (resolvedBankId) {
+        const periodTxt = periodFrom === periodTo ? periodTo : `${periodFrom} → ${periodTo}`;
+        await tx.bankTransaction.create({
+          data: {
+            bankAccountId: resolvedBankId,
+            type: 'INGRESO',
+            amountDop,
+            concept: `Pago ${kind} · ${client.name} (${periodTxt})`,
+            reference: reference || '',
+            paymentCode: paymentCode || `EWB-${client.id.slice(-5).toUpperCase()}`,
+            clientId: client.id,
+            paymentRecordId: created.id,
+            createdBy: 'SISTEMA'
+          }
+        });
+      }
+      return created;
     });
   }
 
@@ -332,7 +372,7 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
   }
 
   // Núcleo de confirmación de pago (staff, transferencia verificada, tarjeta). Devuelve { code, body }.
-  async function confirmPaymentCore(clientId, { amountDop, kind = 'MENSUAL', months: requested = null, reference = '', bank = '', messageId = null }) {
+  async function confirmPaymentCore(clientId, { amountDop, kind = 'MENSUAL', months: requested = null, reference = '', bank = '', bankAccountId = null, paymentCode = '', messageId = null }) {
     const client = await prisma.client.findUnique({ where: { id: clientId } });
     if (!client) return { code: 404, body: { error: 'Cliente no encontrado.' } };
     if (!(amountDop > 0)) return { code: 400, body: { error: 'Monto inválido.' } };
@@ -349,7 +389,15 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
       return { code: 400, body: { error: `Monto insuficiente: mensualidad RD$ ${client.monthlyFee}${ev.moraDop ? ` + mora RD$ ${ev.moraDop}` : ''}.` } };
     }
     const period = applyPaymentToPeriod(base, netForMonths, today, requested);
-    const payment = await recordPayment({ client, kind, amountDop, months: period.months, periodFrom: period.periodFrom, periodTo: period.periodTo, reference, bank });
+    let effectiveBankId = bankAccountId;
+    let effectiveCode = paymentCode;
+    if (messageId && (!effectiveBankId || !effectiveCode)) {
+      const msgRow = await prisma.supportMessage.findUnique({ where: { id: messageId }, select: { body: true } });
+      const parsed = msgRow ? parseJson(msgRow.body) : {};
+      if (!effectiveBankId && parsed.bankAccountId) effectiveBankId = parsed.bankAccountId;
+      if (!effectiveCode && parsed.paymentCode) effectiveCode = parsed.paymentCode;
+    }
+    const payment = await recordPayment({ client, kind, amountDop, months: period.months, periodFrom: period.periodFrom, periodTo: period.periodTo, reference, bank, bankAccountId: effectiveBankId, paymentCode: effectiveCode });
     await prisma.client.update({
       where: { id: client.id },
       data: { paidThroughMonth: period.periodTo, status: ['EN_VALIDACION', 'SUSPENSION'].includes(client.status) ? 'ACTIVO' : client.status }
@@ -366,6 +414,8 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
       const r = await confirmPaymentCore(str(req.body.clientId, 60), {
         amountDop: Number(req.body.amountDop), kind, months,
         reference: str(req.body.reference, 80), bank: str(req.body.bank, 80),
+        bankAccountId: req.body.bankAccountId ? str(req.body.bankAccountId, 60) : null,
+        paymentCode: req.body.paymentCode ? str(req.body.paymentCode, 40) : '',
         messageId: req.body.messageId ? str(req.body.messageId, 60) : null
       });
       res.status(r.code).json(r.body);
@@ -421,10 +471,27 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
 
   // ── CICLO TESEO (cron): recordatorios, mora acumulada y suspensión automática ──
   async function runTeseoCycle(today = new Date()) {
-    const clients = await prisma.client.findMany({ where: { status: { in: ['ACTIVO', 'SUSPENSION'] }, monthlyFee: { gt: 0 }, paidThroughMonth: { not: null } } });
-    const summary = { checked: clients.length, reminders: 0, mora: 0, suspended: 0 };
+    const clients = await prisma.client.findMany({
+      where: { status: { in: ['ACTIVO', 'SUSPENSION'] }, monthlyFee: { gt: 0 }, paidThroughMonth: { not: null } },
+      include: { accounts: { select: { phone: true, name: true }, orderBy: { createdAt: 'asc' }, take: 1 } }
+    });
+    const summary = { checked: clients.length, reminders: 0, mora: 0, suspended: 0, whatsappQueued: 0 };
+    const ownerPhone = ownerNumber();
+    const sendWa = async (audience, to, text) => {
+      if (!to) return;
+      try {
+        await sendWhatsApp({ prisma, audience, to, text });
+        summary.whatsappQueued += 1;
+      } catch (e) {
+        console.error('[teseo][wa]', e.message);
+      }
+    };
     for (const c of clients) {
       const ev = evaluateBilling(c, today);
+      const clientPhone = c.accounts?.[0]?.phone || '';
+      const policyLabel = ev.suspendAfterDays
+        ? `${ev.suspendAfterDays} días de atraso`
+        : `${ev.suspendAfterMonths} mes(es) de impago`;
       const data = { billingStatus: ev.state, monthsOverdue: ev.monthsOverdue, balanceDop: ev.balanceDop, moraDop: ev.moraDop };
       if (ev.state === 'SUSPENDIDO') data.status = 'SUSPENSION';
       const notify = async (kind, subject, body) => {
@@ -432,11 +499,27 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
         await addMessage({ clientId: c.id, direction: 'EWB', kind, subject, body });
         return true;
       };
-      if (ev.reminderDue && await notify('RECORDATORIO', `Recordatorio de pago · corte ${ev.nextDueDate}`, `Su mensualidad de RD$ ${c.monthlyFee} vence el ${ev.nextDueDate}. Puede reportar su transferencia desde el Portal del Cliente.`)) summary.reminders += 1;
-      if (ev.state === 'EN_MORA' && await notify('MORA', `Mora: ${ev.monthsOverdue} mes(es) vencido(s)`, `Saldo RD$ ${ev.balanceDop} + mora acumulada RD$ ${ev.moraDop}. De no regularizar, el servicio se suspenderá al cumplirse ${TESEO_BILLING.SUSPEND_AFTER_MONTHS} meses de impago.`)) summary.mora += 1;
+      if (ev.reminderDue) {
+        const text = `Su mensualidad de RD$ ${c.monthlyFee} vence el ${ev.nextDueDate}. Puede reportar su transferencia desde el Portal del Cliente.`;
+        if (await notify('RECORDATORIO', `Recordatorio de pago · corte ${ev.nextDueDate}`, text)) {
+          summary.reminders += 1;
+          await sendWa('CLIENTE', clientPhone, `[EWB] Hola ${c.name}: ${text}`);
+        }
+      }
+      if (ev.state === 'EN_MORA') {
+        const text = `Saldo RD$ ${ev.balanceDop} + mora acumulada RD$ ${ev.moraDop} (${ev.maxDaysLate} días). De no regularizar, el servicio se suspenderá al cumplirse ${policyLabel}.`;
+        if (await notify('MORA', `Mora: ${ev.monthsOverdue} mes(es) vencido(s)`, text)) {
+          summary.mora += 1;
+          await sendWa('CLIENTE', clientPhone, `[EWB] Aviso de mora — ${c.name}: ${text}`);
+          await sendWa('DUENO', ownerPhone, `[Teseo] Cliente en mora: ${c.name} · ${text}`);
+        }
+      }
       if (ev.state === 'SUSPENDIDO' && c.billingStatus !== 'SUSPENDIDO') {
         summary.suspended += 1;
-        await addMessage({ clientId: c.id, direction: 'EWB', kind: 'MORA', subject: 'Servicio suspendido por impago', body: `Para reactivar debe pagar saldo + mora: RD$ ${ev.reactivationDop}.` });
+        const text = `Para reactivar debe pagar saldo + mora: RD$ ${ev.reactivationDop}.`;
+        await addMessage({ clientId: c.id, direction: 'EWB', kind: 'MORA', subject: 'Servicio suspendido por impago', body: text });
+        await sendWa('CLIENTE', clientPhone, `[EWB] Servicio suspendido por impago — ${c.name}. ${text}`);
+        await sendWa('DUENO', ownerPhone, `[Teseo] SUSPENDIDO: ${c.name} (${policyLabel}). Reactivación: RD$ ${ev.reactivationDop}`);
       }
       await prisma.client.update({ where: { id: c.id }, data });
     }

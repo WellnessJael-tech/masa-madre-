@@ -48,6 +48,8 @@ model Client {
   lastDownAt      DateTime?
 
   paymentMethod   String   @default("AMBOS")      // TARJETA | TRANSFERENCIA | AMBOS
+  suspendAfterMonths Int   @default(3)            // meses de impago antes de corte automatico
+  suspendAfterDays   Int?                         // opcional: corte estricto por dias de atraso
 
   accounts      UserAccount[]
   quotes        Quote[]
@@ -55,7 +57,8 @@ model Client {
   subscriptions ServiceSubscription[]
   payments      PaymentRecord[]
   backupLogs    BackupLog[]
-  messages      SupportMessage[]
+  messages         SupportMessage[]
+  bankTransactions BankTransaction[]
 }
 
 
@@ -95,7 +98,10 @@ model PaymentRecord {
   periodFrom   String?  // YYYY-MM
   periodTo     String?  // YYYY-MM
   reference    String   @default("")
-  bank         String   @default("")
+  bank            String           @default("")
+  bankAccountId   String?
+  bankAccount     BankAccount?     @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+  bankTransaction BankTransaction?
   status       String   @default("CONFIRMADO") // CONFIRMADO | POR_VERIFICAR
   provisionDop Float    @default(0)               // 8.33% doble sueldo
   prevHash     String   @default("")
@@ -297,4 +303,91 @@ model WhatsAppOutbox {
   error     String   @default("")
   quoteId   String?
   createdAt DateTime @default(now())
+}
+
+// ── EWB Storefront dinámico (editado desde Titanium ERP) ──
+model StorefrontPlan {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  name            String
+  badge           String   @default("")
+  popular         Boolean  @default(false)
+  points          Int      @default(10)
+  monthlyDop      Float    @default(0)
+  storageGb       String   @default("")
+  concurrentUsers String   @default("")
+  description     String   @default("")
+  covers          String   @default("[]") // JSON string[]
+  notCovered      String   @default("[]") // JSON string[]
+  active          Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model CampaignConfig {
+  id                 String   @id @default(cuid())
+  slug               String   @unique
+  active             Boolean  @default(true)
+  title              String
+  subtitle           String   @default("")
+  badgeLabel         String   @default("Edición Limitada")
+  description        String   @default("")
+  slotsTotal         Int      @default(6)
+  slotsRemaining     Int      @default(4)
+  giveawaySlots      Int      @default(10)
+  discountPct        Int      @default(50)
+  offerText          String   @default("")
+  slotsSectionTitle  String   @default("")
+  giveawayBadge      String   @default("Segunda Fase · Sorteo Oficial")
+  giveawayTitle      String   @default("")
+  giveawayBody       String   @default("")
+  ctaPrimaryLabel    String   @default("Postular y Cotizar")
+  ctaSecondaryLabel  String   @default("Agendar Sesión de Evaluación")
+  requirementsJson   String   @default("[]") // JSON string[]
+  legalDisclaimer    String   @default("")
+  slotsJson          String   @default("[]") // JSON [{label,status,winnerName,note,logoUrl,open,badgeStyle}]
+  footerNoticeActive Boolean  @default(true)
+  footerNoticeTitle  String   @default("")
+  footerNoticeBody   String   @default("")
+  instagramHandle    String   @default("")
+  instagramUrl       String   @default("")
+  updatedAt          DateTime @updatedAt
+}
+
+// ── Cuentas bancarias dinámicas (Teseo multi-banco) ──
+model BankAccount {
+  id             String            @id @default(cuid())
+  alias          String            @default("")
+  bank           String
+  holder         String
+  accountNumber  String
+  accountType    String            @default("Cuenta Corriente")
+  currency       String            @default("DOP")
+  initialBalance Float             @default(0)
+  active         Boolean           @default(true)
+  isDefault      Boolean           @default(false)
+  sortOrder      Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  payments       PaymentRecord[]
+  transactions   BankTransaction[]
+}
+
+// Movimientos bancarios reales (ingresos/egresos) vinculados a cada cuenta.
+model BankTransaction {
+  id              String         @id @default(cuid())
+  bankAccountId   String
+  bankAccount     BankAccount    @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+  type            String         // INGRESO | EGRESO
+  amountDop       Float
+  concept         String
+  reference       String         @default("")
+  paymentCode     String         @default("")
+  clientId        String?
+  client          Client?        @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  paymentRecordId String?        @unique
+  paymentRecord   PaymentRecord? @relation(fields: [paymentRecordId], references: [id], onDelete: SetNull)
+  createdBy       String         @default("")
+  createdAt       DateTime       @default(now())
 }

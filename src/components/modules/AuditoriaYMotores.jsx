@@ -13,7 +13,7 @@ const API_BASE = `${(import.meta.env.VITE_API_URL || 'http://localhost:4000').re
 const INITIAL_BANK_ACCOUNTS = [
   {
     id: 'CTA-01',
-    bank: 'Banco BHD León',
+    bank: 'Sin clientes asignados',
     accountNumber: 'DOP-001-884920-4',
     type: 'Cuenta Corriente Operativa & Nómina',
     currency: 'DOP',
@@ -215,7 +215,7 @@ export const AuditoriaYMotoresPanel = ({ employees: propEmployees = [], projects
         volume: 'pg_data (/var/lib/postgresql/data)',
         allocatedGb: 1000,
         usedGb: 340,
-        assignedClients: pgClients.length ? pgClients.map((c) => c.name).join(', ') : 'Banco BHD León',
+        assignedClients: pgClients.length ? pgClients.map((c) => c.name).join(', ') : 'Sin clientes asignados',
         status: 'CONFIGURADO EN YAML'
       },
       {
@@ -226,7 +226,7 @@ export const AuditoriaYMotoresPanel = ({ employees: propEmployees = [], projects
         volume: 'mysql_data (/var/lib/mysql)',
         allocatedGb: 600,
         usedGb: 195,
-        assignedClients: myClients.length ? myClients.map((c) => c.name).join(', ') : 'Supermercados Bravo',
+        assignedClients: myClients.length ? myClients.map((c) => c.name).join(', ') : 'Sin clientes asignados',
         status: 'CONFIGURADO EN YAML'
       },
       {
