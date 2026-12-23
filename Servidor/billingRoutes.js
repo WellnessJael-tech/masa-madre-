@@ -29,13 +29,25 @@ export function priceFor(client, months) {
 
 function verifyStripeSignature(raw, header, secret) {
   if (!raw || !header || !secret) return false;
-  const parts = Object.fromEntries(String(header).split(',').map((kv) => kv.split('=')));
-  const t = Number(parts.t);
-  if (!t || Math.abs(Date.now() / 1000 - t) > 300) return false;
-  const expected = crypto.createHmac('sha256', secret).update(`${parts.t}.${raw.toString('utf8')}`).digest('hex');
-  const a = Buffer.from(expected);
-  const b = Buffer.from(String(parts.v1 || ''));
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  let timestamp = '';
+  const signatures = [];
+  for (const item of String(header).split(',')) {
+    const idx = item.indexOf('=');
+    if (idx === -1) continue;
+    const k = item.slice(0, idx).trim();
+    const v = item.slice(idx + 1).trim();
+    if (k === 't') timestamp = v;
+    if (k === 'v1' && v) signatures.push(v);
+  }
+  const t = Number(timestamp);
+  if (!t || signatures.length === 0 || Math.abs(Date.now() / 1000 - t) > 300) return false;
+  const expected = Buffer.from(
+    crypto.createHmac('sha256', secret).update(`${timestamp}.${raw.toString('utf8')}`).digest('hex')
+  );
+  return signatures.some((sig) => {
+    const candidate = Buffer.from(sig);
+    return candidate.length === expected.length && crypto.timingSafeEqual(expected, candidate);
+  });
 }
 
 export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, addMessage, confirmPaymentCore, rateLimit, sendErr }) {
@@ -70,7 +82,7 @@ export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, 
         bank: banks[0] || null, banks,
         transferCode: `EWB-${client.id.slice(-5).toUpperCase()}`,
         history: [
-          ...pending.map((m) => { let d = {}; try { d = JSON.parse(m.body); } catch { /* ignore */ } return { id: m.id, date: m.createdAt, periodFrom: null, periodTo: null, amountDop: d.amount || 0, kind: 'TRANSFERENCIA', reference: d.reference || '', status: 'POR_VERIFICAR', receipt: false }; }),
+          ...pending.map((m) => { let d = {}; try { d = JSON.parse(m.body); } catch { /* ignore */ } return { id: m.id, date: m.createdAt, periodFrom: null, periodTo: d.periodTo || null, bank: d.bank || '', amountDop: d.amount || 0, kind: 'TRANSFERENCIA', reference: d.reference || '', status: 'POR_VERIFICAR', receipt: false }; }),
           ...payments.map((x) => ({ id: x.id, date: x.createdAt, periodFrom: x.periodFrom, periodTo: x.periodTo, amountDop: x.amountDop, kind: x.kind, reference: x.reference, status: 'CONFIRMADO', receipt: true }))
         ],
         schedule: buildSchedule(client)
@@ -167,6 +179,12 @@ export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, 
             await prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: r.code === 200 ? 'PAGADO' : 'FALLIDO', paidAt: new Date() } });
             if (r.code !== 200) console.error('[pagos] confirmación falló:', r.body);
           }
+        }
+      }
+      if (event.type === 'checkout.session.expired') {
+        const intentId = String(event.data?.object?.metadata?.intentId || '');
+        if (intentId) {
+          await prisma.paymentIntent.updateMany({ where: { id: intentId, status: 'CREADO' }, data: { status: 'EXPIRADO' } });
         }
       }
       res.json({ received: true });

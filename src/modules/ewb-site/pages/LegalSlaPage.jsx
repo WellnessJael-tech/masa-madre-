@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import {
   Shield, Lock, Code2, FileCheck2, Scale, HardDrive, CheckCircle2
 } from 'lucide-react';
@@ -116,6 +116,33 @@ export function LegalSlaPage() {
                 <FileCheck2 className="w-4 h-4 text-[#10B981]" /> Trazabilidad SHA-256
               </span>
             </div>
+          </div>
+        </div>
+      </section>
+          <section id="privacidad-cookies-stripe" className="py-14 px-4 sm:px-6 lg:px-8 bg-slate-50 border-t border-slate-200">
+        <div className="max-w-5xl mx-auto space-y-6">
+          <div id="privacidad" className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-3">
+            <h2 className="text-2xl font-black text-[#0B132B]">Política de Privacidad</h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              EWB Systems recopila únicamente los datos necesarios para gestionar tu cuenta, tus cotizaciones, la facturación y el soporte técnico (nombre, empresa, correo, teléfono y registros de servicio). No vendemos ni cedemos tus datos personales a terceros con fines publicitarios. Puedes solicitar la actualización o eliminación de tus datos de cuenta escribiendo por nuestros canales oficiales.
+            </p>
+          </div>
+
+          <div id="cookies" className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-3">
+            <h2 className="text-2xl font-black text-[#0B132B]">Política de Cookies y Almacenamiento Local</h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Utilizamos únicamente almacenamiento esencial en tu navegador (<code>localStorage</code> y <code>sessionStorage</code>) para mantener tu sesión del portal, conservar el borrador de tu cotización y recordar tu preferencia sobre este aviso. No empleamos cookies publicitarias ni rastreadores de terceros.
+            </p>
+          </div>
+
+          <div id="pagos" className="bg-white border border-[#10B981]/40 rounded-3xl p-6 sm:p-8 shadow-sm space-y-3">
+            <h2 className="text-2xl font-black text-[#0B132B]">Seguridad de Pagos con Tarjeta (Stripe) y Transferencias</h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Los pagos con tarjeta se realizan en la página alojada y cifrada de <strong>Stripe Checkout</strong> bajo estándar internacional <strong>PCI-DSS</strong>. EWB Systems nunca recibe, procesa ni almacena en sus servidores ni bases de datos el número completo de tu tarjeta ni tu código CVV. Guardar un método de pago para futuras compras es completamente opcional y gestionado por el procesador de pagos.
+            </p>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              En pagos por transferencia bancaria, tu reporte queda en estado <em>Por Verificar</em> hasta que confirmamos el ingreso real en cuenta; una vez validado, se emite tu comprobante con sello de integridad SHA-256 visible en tu portal.
+            </p>
           </div>
         </div>
       </section>

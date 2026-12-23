@@ -626,6 +626,42 @@ export function registerStorefrontRoutes({ app, prisma, authenticateToken, requi
     }
   });
 
+  // ── ADMIN: TRANSFERENCIA INTERNA ATÓMICA ENTRE CUENTAS REALES ──
+  app.post('/api/admin/banks/transfer', ...adminGuard, async (req, res) => {
+    try {
+      const b = req.body || {};
+      const fromBankId = String(b.fromBankId || '').trim();
+      const toBankId = String(b.toBankId || '').trim();
+      const amountDop = round2(b.amountDop);
+      const concept = String(b.concept || '').trim().slice(0, 180);
+      if (!fromBankId || !toBankId || fromBankId === toBankId || !(amountDop > 0)) {
+        return res.status(400).json({ error: 'Selecciona dos cuentas distintas y un monto mayor a 0.' });
+      }
+      const [fromBank, toBank] = await Promise.all([
+        prisma.bankAccount.findUnique({ where: { id: fromBankId } }),
+        prisma.bankAccount.findUnique({ where: { id: toBankId } }),
+      ]);
+      if (!fromBank || !toBank) return res.status(404).json({ error: 'Cuenta origen o destino no encontrada.' });
+      if (fromBank.currency !== toBank.currency) {
+        return res.status(400).json({ error: `Las cuentas tienen monedas distintas (${fromBank.currency} vs ${toBank.currency}). Registra los movimientos por separado.` });
+      }
+      const ref = String(b.reference || `TRF-${Date.now().toString().slice(-6)}`).trim().slice(0, 80);
+      const label = concept || `Transferencia interna ${fromBank.bank} → ${toBank.bank}`;
+      const actor = req.user?.email || req.user?.name || 'ADMIN';
+      await prisma.$transaction([
+        prisma.bankTransaction.create({
+          data: { bankAccountId: fromBank.id, type: 'EGRESO', amountDop, concept: `${label} (Salida)`, reference: ref, createdBy: actor },
+        }),
+        prisma.bankTransaction.create({
+          data: { bankAccountId: toBank.id, type: 'INGRESO', amountDop, concept: `${label} (Entrada)`, reference: ref, createdBy: actor },
+        }),
+      ]);
+      res.status(201).json({ ok: true, reference: ref });
+    } catch (err) {
+      sendStorefrontErr(res, err);
+    }
+  });
+
   // ── ADMIN: MOVIMIENTOS POR CUENTA BANCARIA ──
   app.get('/api/admin/banks/:id/transactions', ...adminGuard, async (req, res) => {
     try {

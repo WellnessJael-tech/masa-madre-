@@ -125,14 +125,14 @@ export function CampanaPage() {
               <span className="text-xs font-extrabold text-[#1D4ED8]">{used} asignados · {remaining} disponibles</span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {slots.map((slot, idx) => {
                 const winner = slot.winnerName || slot.note || '';
                 const hasLogo = isSafeImgSrc(slot.logoUrl);
                 return (
                   <div
                     key={idx}
-                    className={`p-3.5 rounded-2xl border text-center flex flex-col items-center justify-between gap-2 min-h-[128px] ${slotClasses(slot)}`}
+                    className={`p-3.5 rounded-2xl border text-center flex flex-col items-center justify-between gap-2 min-h-[168px] p-5 ${slotClasses(slot)}`}
                   >
                     <div className="space-y-0.5">
                       <div className="text-xs font-black">{slot.label}</div>
@@ -152,13 +152,13 @@ export function CampanaPage() {
                     </div>
 
                     {hasLogo && (
-                      <div className="w-full h-12 rounded-xl bg-white p-1.5 flex items-center justify-center">
+                      <div className="w-full h-20 rounded-xl bg-white border border-slate-200/80 p-2.5 flex items-center justify-center shadow-sm">
                         <img src={slot.logoUrl} alt={winner || slot.label} className="max-h-full max-w-full object-contain" />
                       </div>
                     )}
 
                     {winner && (
-                      <div className={`text-[10px] font-semibold leading-tight ${slot.open ? 'text-slate-700' : 'text-slate-200'}`}>
+                      <div className={`text-xs font-extrabold leading-snug ${slot.open ? 'text-slate-700' : 'text-slate-200'}`}>
                         {winner}
                       </div>
                     )}

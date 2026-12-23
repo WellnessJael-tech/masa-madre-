@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import {
   Rocket, ArrowRight, Shield, Database, Cpu, Activity,
   Layers, Lock, Zap, Building2, Code2
@@ -334,37 +334,67 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* SECCIÓN 3: SOBRE NOSOTROS COMPACTO */}
-      <section className="py-16 ewb-grid-lines border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white border border-slate-200 rounded-3xl p-8 sm:p-10 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-3 flex justify-center">
-              <EwbCircularSeal className="w-40 h-40 sm:w-44 sm:h-44 ewb-animate-float" />
+      {/* SECCIÓN 3: SOBRE NOSOTROS (QUIÉNES SOMOS, CÓMO NACIMOS Y CÓMO TRABAJAMOS) */}
+      <section id="nosotros" className="py-16 ewb-grid-lines border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <div className="bg-white border border-slate-200 rounded-3xl p-8 sm:p-10 shadow-sm space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-3 flex justify-center">
+                <EwbCircularSeal className="w-40 h-40 sm:w-44 sm:h-44 ewb-animate-float" />
+              </div>
+              <div className="lg:col-span-9 space-y-4">
+                <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1D4ED8]">
+                  <Building2 className="w-4 h-4" /> Sobre Nosotros · EWB Systems
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black text-[#0B132B]">
+                  “Ingeniería exacta para que el dueño dirija su empresa, no su servidor.”
+                </h3>
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+                  <strong>EWB (Efficient Workflow Builder)</strong> nació para resolver un problema real: muchas empresas pagan sistemas lentos, hojas de Excel desconectadas o desarrollos caros sin soporte. Unificamos desarrollo web, ERPs operativos, automatización financiera y gestión cloud bajo un mismo estándar transparente.
+                </p>
+              </div>
             </div>
-            <div className="lg:col-span-9 space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1D4ED8]">
-                <Building2 className="w-4 h-4" /> Sobre EWB Systems · Nuestra Historia y Lema
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#1D4ED8]">01 · Cómo nacimos</span>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Construimos herramientas reales primero para operaciones reales en República Dominicana: cobros verificables, respaldos cifrados y paneles claros sin complicaciones técnicas.
+                </p>
               </div>
-              <h3 className="text-2xl sm:text-3xl font-black text-[#0B132B]">
-                “Ingeniería exacta para que el dueño dirija su empresa, no su servidor.”
-              </h3>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-                EWB (Efficient Workflow Builder) unifica desarrollo web, ERPs operativos, automatización de datos y gestión cloud bajo un mismo estándar: entregas rápidas, seguridad auditable y precios justos alineados al crecimiento real de cada cliente.
-              </p>
-              <div className="flex flex-wrap gap-3 pt-2">
-                <EwbLink
-                  to="/servicios"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B132B] hover:bg-[#1D4ED8] text-white text-sm font-bold transition-colors"
-                >
-                  Explorar Productos B1–BK <ArrowRight className="w-4 h-4" />
-                </EwbLink>
-                <EwbLink
-                  to="/planes"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 hover:border-[#0B132B] text-[#0B132B] text-sm font-bold transition-colors"
-                >
-                  Ver Planes de Operación y Puntos
-                </EwbLink>
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#10B981]">02 · Cómo trabajamos</span>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Empezamos con una <strong>Auditoría Técnica</strong> de tus procesos, cotizamos por alcance exacto, desplegamos por etapas y vigilamos tu sistema 24/7 con respaldos automatizados.
+                </p>
               </div>
+              <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0B132B]">03 · Seguridad y pagos</span>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Tus pagos con tarjeta los procesa directamente Stripe bajo estándar PCI-DSS (EWB nunca almacena tu tarjeta ni CVV), y las transferencias se validan con comprobante SHA-256 en tu portal.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-1">
+              <EwbLink
+                to="/nosotros"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1e40af] text-white text-sm font-bold transition-colors"
+              >
+                Solicitar Auditoría de mi Empresa <ArrowRight className="w-4 h-4" />
+              </EwbLink>
+              <EwbLink
+                to="/servicios"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B132B] hover:bg-slate-800 text-white text-sm font-bold transition-colors"
+              >
+                Explorar Servicios
+              </EwbLink>
+              <EwbLink
+                to="/planes"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 hover:border-[#0B132B] text-[#0B132B] text-sm font-bold transition-colors"
+              >
+                Ver Planes de Operación
+              </EwbLink>
             </div>
           </div>
         </div>

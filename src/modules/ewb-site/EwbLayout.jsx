@@ -1,14 +1,23 @@
-﻿import React, { useState, useEffect } from 'react';
-import { Menu, X, User, ArrowUpRight, MessageCircle, Rocket, ClipboardList } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Menu, X, User, ArrowUpRight, MessageCircle, Rocket, ClipboardList, Cookie } from 'lucide-react';
 import { EwbLogo } from './EwbBrandKit.jsx';
 import { getWhatsAppHref, isCampaignActive } from './state.js';
 import '../../themes/ewb/theme.css';
 
 export function navigateEwb(to) {
-  if (window.location.pathname === to) return;
-  window.history.pushState({}, '', to);
-  window.dispatchEvent(new PopStateEvent('popstate'));
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const [path, hash] = to.split('#');
+  const targetPath = path || '/';
+  if (window.location.pathname !== targetPath) {
+    window.history.pushState({}, '', to);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }
+  if (hash) {
+    setTimeout(() => {
+      document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 }
 
 export function EwbLink({ to, children, className = '', onClick }) {
@@ -27,17 +36,19 @@ export function EwbLink({ to, children, className = '', onClick }) {
 
 const NAV_ITEMS = [
   { label: 'Inicio', to: '/' },
-  { label: 'Productos y Servicios', to: '/servicios' },
-  { label: 'Planes B1–B4', to: '/planes' },
+  { label: 'Servicios', to: '/servicios' },
+  { label: 'Planes', to: '/planes' },
   { label: 'Campaña Fundadores', to: '/campana', highlight: true },
-  { label: 'Nosotros y Auditoría', to: '/nosotros' },
-  { label: 'Legal & SLA', to: '/legal' },
+  { label: 'Auditoría', to: '/nosotros' },
 ];
 
 export function EwbLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
   const [portalUser, setPortalUser] = useState(null);
+  const [cookieChoice, setCookieChoice] = useState(() => {
+    try { return localStorage.getItem('ewb_cookie_consent_v1') || ''; } catch { return ''; }
+  });
 
   useEffect(() => {
     const syncPath = () => setCurrentPath(window.location.pathname);
@@ -50,6 +61,11 @@ export function EwbLayout({ children }) {
     }
     return () => window.removeEventListener('popstate', syncPath);
   }, []);
+
+  const saveCookieChoice = (val) => {
+    try { localStorage.setItem('ewb_cookie_consent_v1', val); } catch { /* ignore */ }
+    setCookieChoice(val);
+  };
 
   const whatsappHref = getWhatsAppHref();
 
@@ -77,19 +93,19 @@ export function EwbLayout({ children }) {
       )}
 
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-6">
           <EwbLink to="/" className="shrink-0 focus:outline-none">
             <EwbLogo size="sm" showSubtitle={true} />
           </EwbLink>
 
-          <nav className="hidden lg:flex items-center gap-1 min-w-0">
+          <nav className="hidden lg:flex items-center gap-1.5 min-w-0">
             {NAV_ITEMS.map((item) => {
               const active = currentPath === item.to;
               return (
                 <EwbLink
                   key={item.to}
                   to={item.to}
-                  className={`px-3 xl:px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                  className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                     active
                       ? 'bg-[#0B132B] text-white shadow-sm'
                       : item.highlight
@@ -104,7 +120,7 @@ export function EwbLayout({ children }) {
             })}
           </nav>
 
-          <div className="hidden sm:flex items-center gap-2 xl:gap-3 shrink-0">
+          <div className="hidden sm:flex items-center gap-3 shrink-0 lg:pl-4 lg:border-l lg:border-slate-200">
             <EwbLink
               to="/cotizar"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-extrabold whitespace-nowrap bg-[#10B981] hover:bg-emerald-500 text-[#0B132B] shadow-sm transition-all"
@@ -193,9 +209,10 @@ export function EwbLayout({ children }) {
           <div>
             <h3 className="text-white font-bold text-sm uppercase tracking-wider mb-4">Plataforma</h3>
             <ul className="space-y-2.5 text-sm">
-              <li><EwbLink to="/servicios" className="hover:text-white transition-colors">Productos y Servicios</EwbLink></li>
-              <li><EwbLink to="/planes" className="hover:text-white transition-colors">Planes B1–B4 y Puntos</EwbLink></li>
-              <li><EwbLink to="/campana" className="hover:text-white transition-colors">Campaña Empresas Fundadoras</EwbLink></li>
+              <li><EwbLink to="/servicios" className="hover:text-white transition-colors">Servicios</EwbLink></li>
+              <li><EwbLink to="/planes" className="hover:text-white transition-colors">Planes y Puntos</EwbLink></li>
+              <li><EwbLink to="/campana" className="hover:text-white transition-colors">Campaña Fundadores</EwbLink></li>
+              <li><EwbLink to="/nosotros" className="hover:text-white transition-colors">Auditoría Técnica</EwbLink></li>
               <li><EwbLink to="/portal" className="hover:text-white transition-colors">Portal y Consola del Cliente</EwbLink></li>
             </ul>
           </div>
@@ -240,14 +257,34 @@ export function EwbLayout({ children }) {
         <div className="border-t border-slate-800/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
             <span>© {new Date().getFullYear()} EWB SYSTEMS — Efficient Workflow Builder. Todos los derechos reservados.</span>
-            <div className="flex items-center gap-5">
-              <EwbLink to="/legal" className="hover:text-white">Privacidad y Cookies</EwbLink>
-              <EwbLink to="/legal" className="hover:text-white">Propiedad de Código</EwbLink>
-              <EwbLink to="/legal" className="hover:text-white">Acuerdo SLA</EwbLink>
+            <div className="flex flex-wrap items-center gap-5">
+              <EwbLink to="/legal#privacidad" className="hover:text-white font-semibold text-slate-200">Política de Privacidad</EwbLink>
+              <EwbLink to="/legal#cookies" className="hover:text-white">Cookies</EwbLink>
+              <EwbLink to="/legal#pagos" className="hover:text-white">Seguridad de Pagos</EwbLink>
             </div>
           </div>
         </div>
       </footer>
+
+      {!cookieChoice && (
+        <div role="region" aria-label="Aviso de cookies" className="fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-50 bg-[#0B132B] text-white border border-slate-700 rounded-2xl p-4 shadow-2xl space-y-3">
+          <div className="flex items-start gap-2.5">
+            <Cookie className="w-5 h-5 text-[#10B981] shrink-0 mt-0.5" />
+            <p className="text-xs text-slate-200 leading-relaxed">
+              Usamos almacenamiento esencial (cookies/localStorage) para tu sesión del portal, borrador de cotización y preferencias. No vendemos datos ni usamos rastreadores publicitarios.{' '}
+              <EwbLink to="/legal#cookies" className="text-[#10B981] font-bold underline">Ver Política de Privacidad y Cookies</EwbLink>.
+            </p>
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <button type="button" onClick={() => saveCookieChoice('essential')} className="px-3 py-1.5 rounded-lg border border-slate-600 text-xs font-semibold text-slate-200 hover:bg-slate-800">
+              Solo esenciales
+            </button>
+            <button type="button" onClick={() => saveCookieChoice('accepted')} className="px-3.5 py-1.5 rounded-lg bg-[#10B981] hover:bg-emerald-500 text-[#0B132B] text-xs font-extrabold">
+              Aceptar
+            </button>
+          </div>
+        </div>
+      )}
 
       {whatsappHref && (
         <a

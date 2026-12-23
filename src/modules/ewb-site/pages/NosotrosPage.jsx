@@ -1,9 +1,9 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import {
   Building2, MessageCircle, Video, UserCheck, Send, CheckCircle2,
   ArrowRight, Clock, MapPin, ShieldAlert
 } from 'lucide-react';
-import { EwbLayout } from '../EwbLayout.jsx';
+import { EwbLayout, EwbLink } from '../EwbLayout.jsx';
 import { EwbCircularSeal, ArchitecturalCrosshairs } from '../EwbBrandKit.jsx';
 import { getWhatsAppHref, getWhatsAppDisplay } from '../state.js';
 
@@ -90,13 +90,14 @@ export function NosotrosPage() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-8 space-y-4">
             <div className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-[#1D4ED8]">
-              <Building2 className="w-4 h-4" /> Sobre EWB SYSTEMS · WhatsApp Oficial: {getWhatsAppDisplay() || "número no configurado"}
+              <Building2 className="w-4 h-4" /> Auditoría Técnica Empresarial · WhatsApp: {getWhatsAppDisplay() || "número no configurado"}
             </div>
             <h1 className="text-3xl sm:text-5xl font-black text-[#0B132B] leading-tight">
-              Ingeniería de software con estándar corporativo y operación transparente.
+              Audita tu empresa y recibe un plan técnico exacto antes de invertir.
             </h1>
             <p className="text-base text-slate-600 leading-relaxed">
-              Nuestro lema: <strong>“Automatiza la operación, conserva el control.”</strong> Diseñamos plataformas web, ERPs y arquitecturas cloud gestionadas con presupuestos exactos y acompañamiento real.
+              Completa el formulario de auditoría aquí abajo o solicita una sesión virtual o presencial de 1 hora. Si quieres conocer quiénes somos y cómo nacimos, visita la sección <strong>Sobre Nosotros</strong> en{' '}
+              <EwbLink to="/#nosotros" className="text-[#1D4ED8] font-bold underline">Inicio</EwbLink>.
             </p>
           </div>
           <div className="lg:col-span-4 flex justify-center">

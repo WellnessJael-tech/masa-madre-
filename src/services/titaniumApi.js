@@ -127,5 +127,6 @@ export const titaniumApi = {
   bankTransactions: (token, bankId) => request(`/admin/banks/${bankId}/transactions`, { token }),
   createBankTransaction: (token, bankId, data) => request(`/admin/banks/${bankId}/transactions`, { method: 'POST', body: data, token }),
   deleteBankTransaction: (token, bankId, txId) => request(`/admin/banks/${bankId}/transactions/${txId}`, { method: 'DELETE', token }),
+  transferBetweenBanks: (token, data) => request('/admin/banks/transfer', { method: 'POST', body: data, token }),
   verifyPaymentLookup: (token, q = '') => request(`/admin/payments/verify?q=${encodeURIComponent(q)}`, { token }),
 };
