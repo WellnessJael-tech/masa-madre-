@@ -113,8 +113,13 @@ export const EwbStoreProvider = ({ children }) => {
         ...options.headers
       };
       const res = await fetch(`${API_URL}${endpoint}`, { ...options, headers });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (authToken && (res.status === 401 || (res.status === 403 && /expirad|inv[aá]lid/i.test(String(data.error || ''))))) {
+          localStorage.removeItem('titanium_jwt_token');
+          localStorage.removeItem('titanium_auth_user');
+          window.dispatchEvent(new CustomEvent('titanium:session-expired', { detail: { code: data.code || 'TOKEN_INVALID' } }));
+        }
         throw new Error(data.error || data.message || 'Error en petición API');
       }
       return data;
@@ -157,6 +162,17 @@ export const EwbStoreProvider = ({ children }) => {
   useEffect(() => {
     syncFromBackend();
   }, [syncFromBackend]);
+
+  // Sesión vencida (evento global) → cierre limpio; al montar se valida el token guardado con /auth/me.
+  useEffect(() => {
+    const onExpired = () => { setAuthToken(null); setAuthUser(null); };
+    window.addEventListener('titanium:session-expired', onExpired);
+    return () => window.removeEventListener('titanium:session-expired', onExpired);
+  }, []);
+  useEffect(() => {
+    if (authToken) apiFetch('/auth/me').catch(() => { /* apiFetch limpia la sesión si el token venció */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ==================== AUTENTICACIÓN JWT ====================
   const login = async (email, password) => {

@@ -5,10 +5,10 @@ import {
 } from 'lucide-react';
 
 const initialClients = [
-  { id: 1, name: 'Mudanzas Rápidas SRL', plan: 'V3', status: 'Activo', mrr: 15000, since: '2023-05-10', contact: 'Juan Pérez', email: 'juan@mudanzas.com', phone: '809-555-0101', incidents: 12, modules: ['Web', 'Sentinel', 'MUDON'] },
+  { id: 1, name: 'Mudanzas Rápidas SRL', plan: 'V3', status: 'Activo', mrr: 15000, since: '2023-05-10', contact: 'Juan Pérez', email: 'juan@mudanzas.com', phone: '809-555-0101', incidents: 12, modules: ['Web', 'Sentinel', 'MUDOM'] },
   { id: 2, name: 'Clínica Dental Sonrisa', plan: 'V1', status: 'Activo', mrr: 5000, since: '2024-01-20', contact: 'Dra. Ana Gómez', email: 'ana@sonrisa.com', phone: '809-555-0102', incidents: 2, modules: ['Web'] },
   { id: 3, name: 'Tienda El Sol', plan: 'V2', status: 'En Mora', mrr: 8500, since: '2023-11-15', contact: 'Carlos Ruiz', email: 'carlos@elsol.com', phone: '809-555-0103', incidents: 145, modules: ['Web', 'Sentinel'] },
-  { id: 4, name: 'Inmobiliaria Vista', plan: 'V4', status: 'Activo', mrr: 35000, since: '2022-08-01', contact: 'Luis Martínez', email: 'luis@vista.com', phone: '809-555-0104', incidents: 0, modules: ['Web', 'Sentinel', 'MUDON', 'CRM'] },
+  { id: 4, name: 'Inmobiliaria Vista', plan: 'V4', status: 'Activo', mrr: 35000, since: '2022-08-01', contact: 'Luis Martínez', email: 'luis@vista.com', phone: '809-555-0104', incidents: 0, modules: ['Web', 'Sentinel', 'MUDOM', 'CRM'] },
 ];
 
 export default function ClientDirectory() {
@@ -191,7 +191,7 @@ export default function ClientDirectory() {
                         <div className="p-2 bg-slate-900 rounded-md border border-slate-800">
                           {mod === 'Web' && <Globe size={18} className="text-sky-400"/>}
                           {mod === 'Sentinel' && <Shield size={18} className="text-rose-400"/>}
-                          {mod === 'MUDON' && <Truck size={18} className="text-amber-400"/>}
+                          {mod === 'MUDOM' && <Truck size={18} className="text-amber-400"/>}
                           {mod === 'CRM' && <Building2 size={18} className="text-indigo-400"/>}
                         </div>
                         <div>

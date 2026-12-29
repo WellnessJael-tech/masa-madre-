@@ -9,6 +9,7 @@ import { TitaniumSelect } from '../ui/TitaniumSelect';
 import { useEwbStore } from '../../context/EwbStoreContext';
 import { titaniumApi } from '../../services/titaniumApi';
 import { TeseoBancosPanel } from './TeseoBancosPanel';
+import { MetodosPagoAdmin } from './MetodosPagoAdmin';
 
 export const ContabilidadYFacturacion = ({ taxConfig }) => {
   const {
@@ -369,7 +370,10 @@ export const ContabilidadYFacturacion = ({ taxConfig }) => {
       </div>
 
       {activeTab === 'banks' && (
-        <TeseoBancosPanel mode="banks" authToken={authToken} banks={realBanks} onRefreshBanks={loadRealBanks} notify={notify} />
+        <>
+          <TeseoBancosPanel mode="banks" authToken={authToken} banks={realBanks} onRefreshBanks={loadRealBanks} notify={notify} />
+          <MetodosPagoAdmin authToken={authToken} notify={notify} />
+        </>
       )}
 
       {activeTab === 'verify' && (

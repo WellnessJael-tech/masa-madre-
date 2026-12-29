@@ -62,7 +62,9 @@ function CardBrandLogos() {
 function BillingPanel({ token, billing, onChanged }) {
   const [months, setMonths] = useState(billing?.defaultMonths || 1);
   const [quote, setQuote] = useState(null);
-  const [method, setMethod] = useState(billing?.methods?.card ? 'card' : 'transfer');
+  const linkMethods = (billing?.paymentMethods || []).filter((m) => m.type === 'link');
+  const hasPayPal = Boolean(billing?.methods?.paypal && (billing?.paymentMethods || []).some((m) => m.type === 'paypal'));
+  const [method, setMethod] = useState(billing?.methods?.card ? 'card' : billing?.methods?.transfer === false && hasPayPal ? 'paypal' : 'transfer');
   const [ref, setRef] = useState('');
   const [bankName, setBankName] = useState('');
   const [selectedBankIdx, setSelectedBankIdx] = useState(0);
@@ -108,7 +110,31 @@ function BillingPanel({ token, billing, onChanged }) {
     setTimeout(() => setCopiedKey(''), 2000);
   };
 
+  // Retorno de PayPal (?pago=paypal&token=ORDER): captura y acredita en el servidor.
+  useEffect(() => {
+    const qs = new URLSearchParams(window.location.search);
+    const orderId = qs.get('pago') === 'paypal' ? qs.get('token') : null;
+    if (!orderId) return;
+    titaniumApi.portalPayPalCapture(token, orderId)
+      .then(() => { setMsg({ ok: true, text: 'Pago con PayPal recibido. Gracias.' }); onChanged(); })
+      .catch((e) => setMsg({ ok: false, text: e.message }));
+    window.history.replaceState({}, '', '/portal');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const set = (n) => setMonths(Math.min(billing.maxMonths, Math.max(billing.minMonths, Number(n) || billing.minMonths)));
+
+  async function payPayPal() {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await titaniumApi.portalPayPal(token, months);
+      window.location.assign(r.url);
+    } catch (e) {
+      setMsg({ ok: false, text: e.message });
+      setBusy(false);
+    }
+  }
 
   async function payCard() {
     setBusy(true);
@@ -210,12 +236,14 @@ function BillingPanel({ token, billing, onChanged }) {
             <dl className="rounded-2xl border border-slate-200 bg-slate-50 divide-y divide-slate-200 text-sm">
               <div className="px-4 py-2 flex justify-between"><dt className="text-slate-500">Cubre</dt><dd className="font-bold">{periodLabel(quote.periodFrom)} → {periodLabel(quote.periodTo)}</dd></div>
               <div className="px-4 py-2 flex justify-between"><dt className="text-slate-500">{quote.months} × {dop(billing.client.monthlyFee)}</dt><dd className="font-bold">{dop(quote.subtotalDop)}</dd></div>
+              {quote.savingsDop > 0 && <div className="px-4 py-2 flex justify-between text-emerald-700"><dt>Descuento por pago adelantado ({quote.discountPct}%)</dt><dd className="font-black">− {dop(quote.savingsDop)} · ahorras {dop(quote.savingsDop)}</dd></div>}
+              {!(quote.savingsDop > 0) && billing.advance?.pct > 0 && billing.advance.months > quote.months && <div className="px-4 py-2 text-[11px] font-bold text-emerald-700">Paga {billing.advance.months} meses o más y ahorras {billing.advance.pct}%.</div>}
               {quote.moraDop > 0 && <div className="px-4 py-2 flex justify-between"><dt className="text-slate-500">Mora acumulada</dt><dd className="font-bold text-red-700">{dop(quote.moraDop)}</dd></div>}
             </dl>
           )}
 
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100">
-            {[['card', 'Tarjeta', billing.client.paymentMethod !== 'TRANSFERENCIA'], ['transfer', 'Transferencia', billing.methods.transfer]].map(([id, label, enabled]) => (
+          <div className="grid grid-flow-col auto-cols-fr gap-2 p-1 rounded-xl bg-slate-100">
+            {[['card', 'Tarjeta', Boolean(billing.methods.card)], ['paypal', 'PayPal', hasPayPal], ['transfer', 'Transferencia', billing.methods.transfer], ...linkMethods.map((m) => [`link:${m.slug}`, m.label, true])].filter((t) => t[2]).map(([id, label, enabled]) => (
               <button key={id} type="button" disabled={!enabled} onClick={() => setMethod(id)}
                 className={`py-2.5 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 disabled:opacity-40 ${method === id ? 'bg-white text-[#0B132B] shadow-sm' : 'text-slate-500'}`}>
                 {id === 'card' ? <CreditCard className="w-4 h-4" /> : <Building className="w-4 h-4" />} {label}
@@ -223,7 +251,22 @@ function BillingPanel({ token, billing, onChanged }) {
             ))}
           </div>
 
-          {method === 'card' ? (
+          {method === 'paypal' ? (
+            <div className="space-y-3">
+              <p className="text-xs text-slate-600">Serás llevado a PayPal para completar el pago. El monto en dólares se calcula al tipo de cambio configurado por EWB.</p>
+              <button type="button" onClick={payPayPal} disabled={busy || !quote} className="w-full py-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1e40af] disabled:opacity-50 text-white font-bold text-sm shadow-md">
+                {busy ? 'Redirigiendo…' : `Pagar ${quote ? dop(quote.totalDop) : ''} con PayPal`}
+              </button>
+            </div>
+          ) : method.startsWith('link:') ? (
+            (() => { const m = linkMethods.find((x) => `link:${x.slug}` === method); return m ? (
+              <div className="space-y-3">
+                <p className="text-xs text-slate-600">{m.instructions}</p>
+                <a href={m.paymentUrl} target="_blank" rel="noreferrer" className="block w-full text-center py-3 rounded-xl bg-[#1D4ED8] text-white font-bold text-sm">Abrir enlace de pago</a>
+                <p className="text-[11px] text-slate-500">Después de pagar, reporta la referencia en la pestaña Transferencia para que confirmemos tu pago.</p>
+              </div>
+            ) : null; })()
+          ) : method === 'card' ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs text-slate-600">Serás llevado a la página segura de la pasarela de pago. EWB no almacena datos de tarjetas.</p>
@@ -416,10 +459,37 @@ function MailPanel({ token, messages, onChanged }) {
   );
 }
 
+function CapacityAlert({ alert, token, onChanged }) {
+  const [msg, setMsg] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const plan = alert.suggestedPlan;
+  const request = async () => {
+    setBusy(true);
+    try {
+      await titaniumApi.portalUpgrade(token, { targetPlanCode: plan?.code, note: 'Solicitud desde alerta de capacidad.' });
+      setMsg({ ok: true, text: 'Solicitud enviada. EWB la revisará y, si se aprueba, se aplicará en tu próximo ciclo de cobro.' });
+      onChanged();
+    } catch (e) { setMsg({ ok: false, text: e.message }); } finally { setBusy(false); }
+  };
+  return (
+    <div role="alert" className={`rounded-2xl border-2 p-5 space-y-2 ${alert.risk === 'ALTO' ? 'border-red-300 bg-red-50' : 'border-amber-300 bg-amber-50'}`}>
+      <h3 className="text-sm font-black text-[#0B132B]">Alerta de capacidad: {alert.metric} al {alert.pct}% ({alert.usage} de {alert.limit})</h3>
+      <p className="text-xs text-slate-700">{alert.riskText}</p>
+      {plan && <p className="text-xs text-slate-700">Plan sugerido: <strong>{plan.name}</strong> (+{dop(plan.diffDop)}/mes sobre tu plan actual).</p>}
+      {alert.approvedNext ? (
+        <p className="text-xs font-bold text-emerald-700">Cambio aprobado a {alert.approvedNext.name}: aplica desde el ciclo {alert.approvedNext.from}.</p>
+      ) : plan && (
+        <button type="button" disabled={busy} onClick={request} className="px-4 py-2 rounded-xl bg-[#1D4ED8] text-white text-xs font-extrabold disabled:opacity-60">{busy ? 'Enviando…' : 'Solicitar upgrade para el próximo ciclo'}</button>
+      )}
+      {msg && <p role="status" className={`text-xs font-bold ${msg.ok ? 'text-emerald-700' : 'text-red-700'}`}>{msg.text}</p>}
+    </div>
+  );
+}
+
 export function PortalPage() {
   const [token, setToken] = useState(getToken);
   const [data, setData] = useState({ me: null, quotes: [], billing: null });
-  const [tab, setTab] = useState(() => (new URLSearchParams(window.location.search).get('pago') === 'ok' ? 'facturacion' : 'resumen'));
+  const [tab, setTab] = useState(() => (['ok', 'paypal'].includes(new URLSearchParams(window.location.search).get('pago')) ? 'facturacion' : 'resumen'));
   const [loadError, setLoadError] = useState('');
   const [payBanner, setPayBanner] = useState(() => new URLSearchParams(window.location.search).get('pago'));
 
@@ -474,6 +544,13 @@ export function PortalPage() {
                 {billing?.active && (billing.currentMonthPaid ? <Pill tone="green"><Check className="w-3 h-3" /> Al día</Pill> : <Pill tone="amber"><Clock className="w-3 h-3" /> Pago pendiente</Pill>)}
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-[#0B132B]">{company}</h1>
+              {me?.companies?.length > 1 && (
+                <label className="flex items-center gap-2 text-xs text-slate-600">Empresa:
+                  <select value={me.activeCompanyId || ''} onChange={(e) => { sessionStorage.setItem('ewb_company', e.target.value); load(); }} className="px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-[#0B132B]">
+                    {me.companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </label>
+              )}
               <p className="text-xs sm:text-sm text-slate-500">Titular: <strong>{me?.user?.name || user.name}</strong> ({me?.user?.email || user.email})</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -484,8 +561,8 @@ export function PortalPage() {
           </div>
 
           {payBanner && (
-            <div role="status" className={`p-3 rounded-xl border text-xs font-bold ${payBanner === 'ok' ? 'bg-[#10B981]/10 border-[#10B981]/40 text-[#0B132B]' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
-              {payBanner === 'ok' ? 'Recibimos tu pago. Se acreditará en unos segundos; actualizando tu estado…' : 'El pago fue cancelado. No se realizó ningún cargo.'}
+            <div role="status" className={`p-3 rounded-xl border text-xs font-bold ${payBanner !== 'cancelado' ? 'bg-[#10B981]/10 border-[#10B981]/40 text-[#0B132B]' : 'bg-amber-50 border-amber-200 text-amber-900'}`}>
+              {payBanner !== 'cancelado' ? 'Recibimos tu pago. Se acreditará en unos segundos; actualizando tu estado…' : 'El pago fue cancelado. No se realizó ningún cargo.'}
               <button type="button" className="ml-3 underline" onClick={() => setPayBanner(null)}>Cerrar</button>
             </div>
           )}
@@ -497,6 +574,8 @@ export function PortalPage() {
                 className={`px-4 py-2 rounded-lg text-xs font-extrabold whitespace-nowrap ${tab === id ? 'bg-white text-[#0B132B] shadow-sm' : 'text-slate-500'}`}>{label}</button>
             ))}
           </div>
+
+          {tab === 'resumen' && me?.capacityAlert && <CapacityAlert alert={me.capacityAlert} token={token} onChanged={load} />}
 
           {tab === 'resumen' && (
             me?.services?.length ? (

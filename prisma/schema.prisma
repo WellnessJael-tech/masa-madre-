@@ -51,7 +51,35 @@ model Client {
   suspendAfterMonths Int   @default(3)            // meses de impago antes de corte automatico
   suspendAfterDays   Int?                         // opcional: corte estricto por dias de atraso
 
-  accounts      UserAccount[]
+  // Multi-empresa: una cuenta puede ser dueña de varias empresas (Client). `accounts` = cuenta principal enlazada (UserAccount.clientId).
+  ownerAccountId String?
+  ownerAccount   UserAccount? @relation("AccountCompanies", fields: [ownerAccountId], references: [id], onDelete: SetNull)
+
+  // Descuento por pago adelantado (0 = sin descuento) y alertas de capacidad cloud.
+  advanceDiscountMonths Int     @default(0)
+  advanceDiscountPct    Float   @default(0)
+  capacityMetric        String  @default("Usuarios simultáneos")
+  capacityLimit         Int     @default(0)
+  capacityUsage         Int     @default(0)
+  capacityAlertPct      Int     @default(80)
+  // Telemetría Cloud (packages/titanium-agent → POST /api/cloud/heartbeat). Solo se guarda el HASH de la llave.
+  systemKeyHash   String?   @unique
+  systemKeyHint   String    @default("")
+  lastHeartbeatAt DateTime?
+  lastMetrics     String    @default("{}")
+  graceDays       Int       @default(5)
+  cloudMode       String    @default("MANUAL") // MANUAL | AUTO (AUTO: el heartbeat actualiza el uso)
+  storageLimitMb  Int       @default(0)
+  capacityState   String    @default("OK")     // OK | ALERTA | CRITICO (evita alertas repetidas)
+  cloudProvider   String    @default("")
+  providerCostDop Float     @default(0)
+  providerNotes   String    @default("")
+  // Cambio de plan aprobado: se aplica en el primer ciclo de cobro no pagado (YYYY-MM).
+  nextPlanName   String?
+  nextMonthlyFee Float?
+  nextPlanFrom   String?
+
+  accounts      UserAccount[] @relation("AccountClient")
   quotes        Quote[]
   paymentIntents PaymentIntent[]
   subscriptions ServiceSubscription[]
@@ -71,7 +99,8 @@ model UserAccount {
   company   String   @default("")
   phone     String   @default("")
   clientId  String?
-  client    Client?  @relation(fields: [clientId], references: [id])
+  client    Client?  @relation("AccountClient", fields: [clientId], references: [id])
+  companies Client[] @relation("AccountCompanies")
   createdAt DateTime @default(now())
   messages  SupportMessage[]
   quotes    Quote[]
@@ -319,6 +348,15 @@ model StorefrontPlan {
   description     String   @default("")
   covers          String   @default("[]") // JSON string[]
   notCovered      String   @default("[]") // JSON string[]
+  kind            String   @default("plan") // plan | producto | servicio
+  category        String   @default("")
+  summary         String   @default("")     // resumen de 1 línea para la cuadrícula
+  longDescription String   @default("")
+  icon            String   @default("")
+  color           String   @default("")
+  priceLabel      String   @default("")     // ej. "Cotizar plan" (vacío = mostrar monthlyDop)
+  period          String   @default("mes")
+  conditions      String   @default("")
   active          Boolean  @default(true)
   sortOrder       Int      @default(0)
   createdAt       DateTime @default(now())
@@ -389,5 +427,27 @@ model BankTransaction {
   paymentRecordId String?        @unique
   paymentRecord   PaymentRecord? @relation(fields: [paymentRecordId], references: [id], onDelete: SetNull)
   createdBy       String         @default("")
+  source          String         @default("MANUAL") // MANUAL | EMAIL_ALERT (futuro lector de alertas del banco)
   createdAt       DateTime       @default(now())
+}
+// Ajustes globales editables desde Titanium (contacto oficial, redes, nombre visible).
+model SiteSetting {
+  key       String   @id
+  value     String   @default("")
+  updatedAt DateTime @updatedAt
+}
+
+// Métodos de pago configurables (banco, PayPal, enlace/token, pasarela). Se muestran en /portal solo si enabled.
+model PaymentMethod {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  type         String   @default("bank") // bank | paypal | link | gateway
+  label        String
+  instructions String   @default("")
+  accountInfo  String   @default("")
+  paymentUrl   String   @default("")
+  enabled      Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

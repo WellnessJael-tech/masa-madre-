@@ -10,6 +10,8 @@ const STRIPE_API = 'https://api.stripe.com/v1';
 export const cardConfigured = () => Boolean(process.env.STRIPE_SECRET_KEY);
 
 /** Precio autoritativo de pagar N meses. */
+const advancePct = (client, n) => (client.advanceDiscountMonths > 0 && n >= client.advanceDiscountMonths && client.advanceDiscountPct > 0 ? Math.min(100, client.advanceDiscountPct) : 0);
+
 export function priceFor(client, months) {
   const today = new Date();
   const base = { ...client, paidThroughMonth: client.paidThroughMonth || addMonths(monthOf(today), -1) };
@@ -22,7 +24,10 @@ export function priceFor(client, months) {
   return {
     ev, minMonths, defaultMonths, maxMonths: 24, pendingThroughCurrent, months: n,
     valid: n >= minMonths && n <= 24,
-    subtotalDop: round2(n * client.monthlyFee), moraDop, totalDop: round2(n * client.monthlyFee + moraDop),
+    subtotalDop: round2(n * client.monthlyFee), moraDop,
+    // Descuento por adelanto configurado en el cliente (meses mínimos + %). savingsDop = monto exacto ahorrado.
+    discountPct: advancePct(client, n), savingsDop: round2(n * client.monthlyFee * advancePct(client, n) / 100),
+    totalDop: round2(n * client.monthlyFee - n * client.monthlyFee * advancePct(client, n) / 100 + moraDop),
     periodFrom: addMonths(base.paidThroughMonth, 1), periodTo: addMonths(base.paidThroughMonth, n)
   };
 }
@@ -49,6 +54,8 @@ function verifyStripeSignature(raw, header, secret) {
     return candidate.length === expected.length && crypto.timingSafeEqual(expected, candidate);
   });
 }
+
+import { listEnabledMethods, paypalConfigured } from './paypalRoutes.js';
 
 export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, addMessage, confirmPaymentCore, rateLimit, sendErr }) {
   const loadClient = async (req) => {
@@ -78,7 +85,9 @@ export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, 
         currentMonth: thisMonth, currentMonthPaid: monthIndex(client.paidThroughMonth) >= monthIndex(thisMonth),
         state: p.ev.state, monthsOverdue: p.ev.monthsOverdue, moraDop: p.moraDop, balanceDop: p.ev.balanceDop,
         minMonths: p.minMonths, defaultMonths: p.defaultMonths, maxMonths: p.maxMonths,
-        methods: { card: cardConfigured() && client.paymentMethod !== 'TRANSFERENCIA', cardConfigured: cardConfigured(), transfer: client.paymentMethod !== 'TARJETA' },
+        advance: { months: client.advanceDiscountMonths, pct: client.advanceDiscountPct },
+        methods: { card: cardConfigured() && client.paymentMethod !== 'TRANSFERENCIA', cardConfigured: cardConfigured(), transfer: client.paymentMethod !== 'TARJETA', paypal: paypalConfigured() && client.paymentMethod !== 'TRANSFERENCIA' },
+        paymentMethods: await listEnabledMethods(prisma),
         bank: banks[0] || null, banks,
         transferCode: `EWB-${client.id.slice(-5).toUpperCase()}`,
         history: [
@@ -96,7 +105,7 @@ export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, 
       if (!active) return res.status(400).json({ error: 'No tienes un plan activo.' });
       const p = priceFor(client, monthsParam(req.query.months));
       if (!p.valid) return res.status(400).json({ error: `Elige entre ${p.minMonths} y ${p.maxMonths} meses.` });
-      res.json({ ok: true, months: p.months, subtotalDop: p.subtotalDop, moraDop: p.moraDop, totalDop: p.totalDop, periodFrom: p.periodFrom, periodTo: p.periodTo });
+      res.json({ ok: true, months: p.months, subtotalDop: p.subtotalDop, moraDop: p.moraDop, discountPct: p.discountPct, savingsDop: p.savingsDop, totalDop: p.totalDop, periodFrom: p.periodFrom, periodTo: p.periodTo });
     } catch (err) { sendErr(res, err); }
   });
 
@@ -164,27 +173,34 @@ export function registerBillingRoutes({ app, prisma, authPortal, portalAccount, 
         return res.status(400).json({ error: 'Firma inválida' });
       }
       const event = req.body;
-      if (event.type === 'checkout.session.completed' && event.data?.object?.payment_status === 'paid') {
-        const session = event.data.object;
-        const intent = await prisma.paymentIntent.findUnique({ where: { id: String(session.metadata?.intentId || '') } });
-        // Reclamo atómico: un webhook duplicado/concurrente solo procesa una vez.
+      const session = event.data?.object;
+      const intentId = String(session?.metadata?.intentId || session?.client_reference_id || '');
+
+      // Sesión vencida o abandonada: se cierra el intento (no se acredita nada).
+      if (event.type === 'checkout.session.expired' && intentId) {
+        await prisma.paymentIntent.updateMany({ where: { id: intentId, status: 'CREADO' }, data: { status: 'EXPIRADO' } });
+      }
+
+      if (event.type === 'checkout.session.completed' && session?.payment_status === 'paid') {
+        const intent = await prisma.paymentIntent.findUnique({ where: { id: intentId } });
+        // Reclamo atómico: un webhook duplicado o concurrente solo se procesa una vez.
         const claimed = intent ? (await prisma.paymentIntent.updateMany({ where: { id: intent.id, status: 'CREADO' }, data: { status: 'PROCESANDO' } })).count === 1 : false;
         if (claimed) {
-          const expectedCurrency = (process.env.CARD_CURRENCY || 'dop').toLowerCase();
-          if (session.amount_total !== Math.round(intent.amountDop * 100) || String(session.currency || '').toLowerCase() !== expectedCurrency) {
-            await prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: 'FALLIDO' } });
-            console.error(`[pagos] Monto/moneda no coincide para ${intent.id}: ${session.amount_total} ${session.currency} vs ${Math.round(intent.amountDop * 100)} ${expectedCurrency}`);
-          } else {
-            const r = await confirmPaymentCore(intent.clientId, { amountDop: intent.amountDop, kind: intent.months > 1 ? 'ADELANTADO' : 'MENSUAL', months: intent.months, reference: `stripe:${session.payment_intent || session.id}`, bank: 'Tarjeta' });
-            await prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: r.code === 200 ? 'PAGADO' : 'FALLIDO', paidAt: new Date() } });
-            if (r.code !== 200) console.error('[pagos] confirmación falló:', r.body);
+          try {
+            const expectedCurrency = (process.env.CARD_CURRENCY || 'dop').toLowerCase();
+            if (session.amount_total !== Math.round(intent.amountDop * 100) || String(session.currency || '').toLowerCase() !== expectedCurrency) {
+              await prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: 'FALLIDO' } });
+              console.error(`[pagos] Monto/moneda no coincide para ${intent.id}: ${session.amount_total} ${session.currency} vs ${Math.round(intent.amountDop * 100)} ${expectedCurrency}`);
+            } else {
+              const r = await confirmPaymentCore(intent.clientId, { amountDop: intent.amountDop, kind: intent.months > 1 ? 'ADELANTADO' : 'MENSUAL', months: intent.months, reference: `stripe:${session.payment_intent || session.id}`, bank: 'Tarjeta' });
+              await prisma.paymentIntent.update({ where: { id: intent.id }, data: { status: r.code === 200 ? 'PAGADO' : 'FALLIDO', paidAt: new Date() } });
+              if (r.code !== 200) console.error('[pagos] confirmación falló:', r.body);
+            }
+          } catch (err) {
+            // Error transitorio: se libera el intento para que el reintento de Stripe lo procese (responde 500).
+            await prisma.paymentIntent.updateMany({ where: { id: intent.id, status: 'PROCESANDO' }, data: { status: 'CREADO' } });
+            throw err;
           }
-        }
-      }
-      if (event.type === 'checkout.session.expired') {
-        const intentId = String(event.data?.object?.metadata?.intentId || '');
-        if (intentId) {
-          await prisma.paymentIntent.updateMany({ where: { id: intentId, status: 'CREADO' }, data: { status: 'EXPIRADO' } });
         }
       }
       res.json({ received: true });

@@ -104,7 +104,7 @@ export function PlanesPage() {
       titaniumApi.publicStorefrontCampaign().catch(() => null),
     ]).then(([pRes, cRes]) => {
       if (!alive) return;
-      if (Array.isArray(pRes?.plans) && pRes.plans.length > 0) setPlans(pRes.plans);
+      if (Array.isArray(pRes?.plans) && pRes.plans.length > 0) setPlans(pRes.plans.filter((p) => (p.kind || 'plan') === 'plan'));
       if (cRes?.campaign) setCampaign(cRes.campaign);
     });
     return () => { alive = false; };
@@ -197,6 +197,7 @@ export function PlanesPage() {
                   <div>
                     <span className="text-xs font-extrabold text-[#1D4ED8]">{plan.badge}</span>
                     <h2 className="text-xl font-black text-[#0B132B] mt-1">{plan.name}</h2>
+                    {plan.code && <EwbLink to={`/servicios/${plan.code}`} className="text-[11px] font-bold text-[#1D4ED8] underline">Ver detalle</EwbLink>}
                     <p className="text-xs text-slate-500 mt-1">{plan.desc || plan.description}</p>
                   </div>
 
@@ -209,10 +210,15 @@ export function PlanesPage() {
                         RD$ {base.toLocaleString()} / mes
                       </div>
                     )}
-                    <div className="text-3xl font-black text-[#0B132B]">
-                      RD$ {shown.toLocaleString()}
-                      <span className="text-xs font-semibold text-slate-400"> / mes</span>
-                    </div>
+                    {plan.priceLabel || base <= 0 ? (
+                      <div className="text-2xl font-black text-[#1D4ED8]">{plan.priceLabel || 'Cotizar plan'}</div>
+                    ) : (
+                      <div className="text-3xl font-black text-[#0B132B]">
+                        RD$ {shown.toLocaleString()}
+                        <span className="text-xs font-semibold text-slate-400"> / {plan.period || 'mes'}</span>
+                      </div>
+                    )}
+                    {plan.conditions && <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">{plan.conditions}</p>}
                     <div className="inline-block mt-2 px-3 py-1 rounded-lg bg-[#10B981]/15 text-[#0B132B] text-xs font-extrabold">
                       +{plan.points} puntos / mes
                     </div>

@@ -1,5 +1,7 @@
 // Servidor/storefrontRoutes.js — API pública y admin para EWB Storefront (planes, campaña/logos/aviso Instagram)
 // y Teseo Bancos (cuentas, saldo vivo, movimientos y verificador de entradas/pagos).
+import crypto from 'crypto';
+import { EWB_CATALOG_SEED } from './ewbCatalogSeed.js';
 
 const DEFAULT_PLANS = [
   {
@@ -104,7 +106,7 @@ const DEFAULT_CAMPAIGN = {
   offerText: 'Desarrollo Base $0 (valorado en RD$ 45,000+) — Solo pagas mantenimiento mensual accesible.',
   slotsSectionTitle: 'Estado en Vivo de los Cupos Directos:',
   giveawayBadge: 'Segunda Fase · Sorteo Oficial',
-  giveawayTitle: '+10 Cupos Adicionales se sortearán en nuestro Megaphone al cerrar los 6 primeros.',
+  giveawayTitle: '+10 Cupos Adicionales se sortearán al cerrar los 6 primeros.',
   giveawayBody: 'Apenas se completen los cupos directos, anunciaremos el sorteo de cupos extra entre quienes sigan nuestra cuenta oficial y comenten la palabra clave de la campaña.',
   ctaPrimaryLabel: 'Postular y Cotizar',
   ctaSecondaryLabel: 'Agendar Sesión de Evaluación',
@@ -116,7 +118,7 @@ const DEFAULT_CAMPAIGN = {
   legalDisclaimer: 'El desarrollo inicial es $0 bajo acuerdo de caso de éxito. No cubre mensualidades de infraestructura/mantenimiento ni módulos a medida fuera del alcance V1.0.',
   footerNoticeActive: true,
   footerNoticeTitle: 'Meta en Instagram · Sorteo de 4 Cupos Gratuitos',
-  footerNoticeBody: 'Si en Instagram superamos los 1,000 seguidores antes de que acabe el mes de enero, sortearé 4 cupos de empresa para un servicio completamente gratuito.',
+  footerNoticeBody: 'Si en Instagram superamos los 1,000 seguidores antes de que acabe enero de 2027, sortearemos 4 cupos de empresa para un servicio completamente gratuito.',
   instagramHandle: '',
   instagramUrl: '',
   slots: [
@@ -170,6 +172,8 @@ function sanitizeHttpUrl(raw) {
   return /^https?:\/\/\S+$/i.test(s) ? s.slice(0, 400) : '';
 }
 
+const KINDS = ['plan', 'producto', 'servicio'];
+
 function formatPlan(p) {
   return {
     id: p.id,
@@ -185,6 +189,16 @@ function formatPlan(p) {
     description: p.description,
     covers: safeArray(p.covers),
     notCovered: safeArray(p.notCovered),
+    kind: p.kind || 'plan',
+    slug: p.code,
+    category: p.category || '',
+    summary: p.summary || '',
+    longDescription: p.longDescription || '',
+    icon: p.icon || '',
+    color: p.color || '',
+    priceLabel: p.priceLabel || '',
+    period: p.period || 'mes',
+    conditions: p.conditions || '',
     active: Boolean(p.active),
     sortOrder: p.sortOrder,
     updatedAt: p.updatedAt,
@@ -262,11 +276,47 @@ function computeBankStats(bank, txs = []) {
 function sendStorefrontErr(res, err) {
   if (err?.code === 'P2002') return res.status(409).json({ error: 'Ya existe un registro con ese código o identificador único.' });
   if (err?.code === 'P2025') return res.status(404).json({ error: 'Registro no encontrado.' });
+  if (err?.code === 'P2021' || err?.code === 'P2022') return res.status(500).json({ error: 'La base de datos no tiene las migraciones al día. Ejecuta: npx prisma migrate deploy', code: 'MIGRATION_PENDING' });
   console.error('[storefront]', err?.message || err);
   return res.status(500).json({ error: err?.message || 'Error interno del servidor.' });
 }
 
+/** Importa el catálogo EWB faltante. Solo inserta slugs inexistentes; jamás sobrescribe ediciones del admin. */
+export async function importEwbCatalog(prisma) {
+  const existing = new Set((await prisma.storefrontPlan.findMany({ select: { code: true } })).map((p) => p.code));
+  let created = 0;
+  const all = [
+    ...DEFAULT_PLANS.map((p) => ({ ...p, kind: 'plan', category: 'Planes Cloud', summary: String(p.description || '').slice(0, 140), priceLabel: '', period: 'mes' })),
+    ...EWB_CATALOG_SEED,
+  ];
+  for (const p of all) {
+    if (existing.has(p.code)) continue;
+    await prisma.storefrontPlan.create({
+      data: {
+        code: p.code, name: p.name, kind: p.kind || 'plan', category: p.category || '', summary: p.summary || '',
+        longDescription: p.longDescription || '', icon: p.icon || '', color: p.color || '',
+        badge: p.badge || '', popular: Boolean(p.popular), points: p.points ?? 0, monthlyDop: p.monthlyDop ?? 0,
+        storageGb: p.storageGb || '', concurrentUsers: p.concurrentUsers || '', description: p.description || '',
+        covers: JSON.stringify(p.covers || []), notCovered: JSON.stringify(p.notCovered || []),
+        priceLabel: p.priceLabel || '', period: p.period || 'mes', conditions: p.conditions || '',
+        active: p.active !== false, sortOrder: p.sortOrder ?? 0,
+      },
+    });
+    existing.add(p.code);
+    created += 1;
+  }
+  return created;
+}
+
 export async function ensureStorefrontSeed(prisma) {
+  // Importación única al arrancar (marca en SiteSetting). Después solo con el botón/endpoint seguro.
+  const done = await prisma.siteSetting.findUnique({ where: { key: 'catalog_seed_v1' } });
+  if (!done) {
+    const n = await importEwbCatalog(prisma);
+    await prisma.siteSetting.create({ data: { key: 'catalog_seed_v1', value: new Date().toISOString() } });
+    console.log(`[storefront] Catálogo EWB importado a Postgres (${n} registros nuevos).`);
+  }
+
   const planCount = await prisma.storefrontPlan.count();
   if (planCount === 0) {
     for (const p of DEFAULT_PLANS) {
@@ -403,6 +453,15 @@ export function registerStorefrontRoutes({ app, prisma, authenticateToken, requi
           description: String(b.description ?? b.desc ?? '').trim(),
           covers: JSON.stringify(toStringList(b.covers)),
           notCovered: JSON.stringify(toStringList(b.notCovered)),
+          kind: KINDS.includes(b.kind) ? b.kind : 'plan',
+          category: String(b.category || '').trim().slice(0, 80),
+          summary: String(b.summary || '').trim().slice(0, 160),
+          longDescription: String(b.longDescription || '').trim().slice(0, 8000),
+          icon: String(b.icon || '').trim().slice(0, 40),
+          color: String(b.color || '').trim().slice(0, 30),
+          priceLabel: String(b.priceLabel || '').trim().slice(0, 60),
+          period: String(b.period || 'mes').trim().slice(0, 30),
+          conditions: String(b.conditions || '').trim().slice(0, 1000),
           active: b.active !== false,
           sortOrder: parseInt(b.sortOrder, 10) || 0,
         },
@@ -432,6 +491,15 @@ export function registerStorefrontRoutes({ app, prisma, authenticateToken, requi
       if (b.description !== undefined || b.desc !== undefined) data.description = String(b.description ?? b.desc ?? '').trim();
       if (b.covers !== undefined) data.covers = JSON.stringify(toStringList(b.covers));
       if (b.notCovered !== undefined) data.notCovered = JSON.stringify(toStringList(b.notCovered));
+      if (b.kind !== undefined) data.kind = KINDS.includes(b.kind) ? b.kind : 'plan';
+      if (b.category !== undefined) data.category = String(b.category).trim().slice(0, 80);
+      if (b.summary !== undefined) data.summary = String(b.summary).trim().slice(0, 160);
+      if (b.longDescription !== undefined) data.longDescription = String(b.longDescription).trim().slice(0, 8000);
+      if (b.icon !== undefined) data.icon = String(b.icon).trim().slice(0, 40);
+      if (b.color !== undefined) data.color = String(b.color).trim().slice(0, 30);
+      if (b.priceLabel !== undefined) data.priceLabel = String(b.priceLabel).trim().slice(0, 60);
+      if (b.period !== undefined) data.period = String(b.period).trim().slice(0, 30);
+      if (b.conditions !== undefined) data.conditions = String(b.conditions).trim().slice(0, 1000);
       if (b.active !== undefined) data.active = Boolean(b.active);
       if (b.sortOrder !== undefined) data.sortOrder = parseInt(b.sortOrder, 10) || 0;
 
@@ -720,6 +788,57 @@ export function registerStorefrontRoutes({ app, prisma, authenticateToken, requi
         orderBy: { createdAt: 'desc' },
       });
       res.status(201).json({ ok: true, transaction: created, bank: { ...bank, ...computeBankStats(bank, allForStats) } });
+    } catch (err) {
+      sendStorefrontErr(res, err);
+    }
+  });
+
+  // ── Ajustes globales (contacto oficial, redes, nombre visible) ──
+  const SETTING_KEYS = ['displayName', 'contactPhone', 'contactEmail', 'instagramHandle', 'instagramUrl'];
+  const readSettings = async () => {
+    const rows = await prisma.siteSetting.findMany({ where: { key: { in: SETTING_KEYS } } });
+    return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  };
+  app.get('/api/storefront/settings', async (req, res) => {
+    try { res.json({ ok: true, settings: await readSettings() }); } catch (err) { sendStorefrontErr(res, err); }
+  });
+  app.put('/api/admin/storefront/settings', ...adminGuard, async (req, res) => {
+    try {
+      const b = req.body || {};
+      for (const key of SETTING_KEYS) {
+        if (b[key] === undefined) continue;
+        let value = String(b[key]).trim().slice(0, 200);
+        if (key === 'instagramUrl') value = sanitizeHttpUrl(value);
+        if (key === 'contactPhone') value = value.replace(/[^\d+]/g, '');
+        await prisma.siteSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
+      }
+      res.json({ ok: true, settings: await readSettings() });
+    } catch (err) { sendStorefrontErr(res, err); }
+  });
+  app.post('/api/admin/storefront/import-catalog', ...adminGuard, async (req, res) => {
+    try { res.json({ ok: true, created: await importEwbCatalog(prisma) }); } catch (err) { sendStorefrontErr(res, err); }
+  });
+
+  // Gancho para la futura lectura automática de correos de alerta del banco (n8n, Apps Script, etc.).
+  // Registra el ingreso como EMAIL_ALERT; la conciliación (código EWB-XXXXX + referencia) y la confirmación siguen siendo
+  // un clic del admin en /api/admin/payments/verify. Requiere BANK_ALERT_TOKEN en el servidor (sin él, queda deshabilitado).
+  // OJO: al confirmar el pago se crea su propio movimiento; no activar este gancho hasta implementar el emparejamiento.
+  app.post('/api/webhooks/bank-alert', async (req, res) => {
+    try {
+      const expected = process.env.BANK_ALERT_TOKEN;
+      const given = String(req.headers['x-alert-token'] || '');
+      if (!expected || given.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))) {
+        return res.status(401).json({ error: 'Token inválido o webhook no configurado.', code: 'TOKEN_INVALID' });
+      }
+      const b = req.body || {};
+      const amountDop = round2(b.amountDop);
+      if (!b.bankAccountId || !(amountDop > 0)) return res.status(400).json({ error: 'bankAccountId y amountDop (>0) requeridos.' });
+      const bank = await prisma.bankAccount.findUnique({ where: { id: String(b.bankAccountId) } });
+      if (!bank) return res.status(404).json({ error: 'Cuenta bancaria no encontrada.' });
+      const tx = await prisma.bankTransaction.create({
+        data: { bankAccountId: bank.id, type: 'INGRESO', amountDop, concept: String(b.concept || 'Alerta de banco').slice(0, 200), reference: String(b.reference || '').slice(0, 100), paymentCode: String(b.paymentCode || '').slice(0, 40), createdBy: 'EMAIL_ALERT', source: 'EMAIL_ALERT' },
+      });
+      res.status(201).json({ ok: true, id: tx.id });
     } catch (err) {
       sendStorefrontErr(res, err);
     }

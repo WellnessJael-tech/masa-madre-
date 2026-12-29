@@ -11,7 +11,7 @@ import {
   addMonths, monthIndex, monthOf, TESEO_BILLING
 } from '../src/utils/teseoEngine.js';
 
-export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRET }) {
+export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRET, JWT_EXPIRES_IN = '24h' }) {
   const PORTAL_SECRET = process.env.PORTAL_JWT_SECRET || `${JWT_SECRET}::portal`;
   const SENTINEL_TOKEN = process.env.SENTINEL_WEBHOOK_TOKEN || 'sentinel-dev-token';
   const FORTRESS_TOKEN = process.env.FORTRESS_TOKEN || 'fortress-dev-token';
@@ -33,17 +33,18 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
   const str = (v, max = 500) => String(v ?? '').trim().slice(0, max);
   const isEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
   const sha256 = (v) => crypto.createHash('sha256').update(v).digest('hex');
-  const portalToken = (a) => jwt.sign({ id: a.id, email: a.email, role: 'CLIENT_PORTAL' }, PORTAL_SECRET, { expiresIn: '12h' });
+  const portalToken = (a) => jwt.sign({ id: a.id, email: a.email, role: 'CLIENT_PORTAL' }, PORTAL_SECRET, { expiresIn: JWT_EXPIRES_IN });
   const publicAccount = (a) => ({ id: a.id, name: a.name, email: a.email, company: a.company });
   const tokenOf = (req) => (req.headers['authorization'] || '').split(' ')[1];
   const sendErr = (res, err, code = 500) => res.status(code).json({ error: err.message });
+  const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const parseJson = (b) => { try { return JSON.parse(b); } catch { return {}; } };
 
   function authPortal(req, res, next) {
     const token = tokenOf(req);
-    if (!token) return res.status(401).json({ error: 'Sesión requerida' });
+    if (!token) return res.status(401).json({ error: 'Sesión requerida', code: 'TOKEN_MISSING' });
     jwt.verify(token, PORTAL_SECRET, (err, payload) => {
-      if (err) return res.status(403).json({ error: 'Sesión inválida o expirada' });
+      if (err) return res.status(401).json({ error: 'Sesión inválida o expirada', code: err.name === 'TokenExpiredError' ? 'TOKEN_EXPIRED' : 'TOKEN_INVALID' });
       req.portalUser = payload;
       next();
     });
@@ -51,17 +52,46 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
   // Acepta staff (JWT_SECRET) o cliente (PORTAL_SECRET).
   function authAny(req, res, next) {
     const token = tokenOf(req);
-    if (!token) return res.status(401).json({ error: 'Sesión requerida' });
+    if (!token) return res.status(401).json({ error: 'Sesión requerida', code: 'TOKEN_MISSING' });
     jwt.verify(token, JWT_SECRET, (err, staff) => {
       if (!err) { req.user = staff; return next(); }
       jwt.verify(token, PORTAL_SECRET, (err2, acct) => {
-        if (err2) return res.status(403).json({ error: 'Sesión inválida o expirada' });
+        if (err2) return res.status(401).json({ error: 'Sesión inválida o expirada', code: err.name === 'TokenExpiredError' || err2.name === 'TokenExpiredError' ? 'TOKEN_EXPIRED' : 'TOKEN_INVALID' });
         req.portalUser = acct;
         next();
       });
     });
   }
-  const portalAccount = (req) => prisma.userAccount.findUnique({ where: { id: req.portalUser.id } });
+  // Multi-empresa: la cuenta puede operar varias empresas (Client.ownerAccountId). El cliente elige con el
+  // encabezado X-Company-Id; solo se acepta si la empresa le pertenece. Se devuelve la cuenta con clientId = empresa activa.
+  const portalAccount = async (req) => {
+    const account = await prisma.userAccount.findUnique({ where: { id: req.portalUser.id } });
+    const wanted = String(req.headers['x-company-id'] || req.query?.company || '');
+    if (account && wanted && wanted !== account.clientId) {
+      const owned = await prisma.client.findFirst({ where: { id: wanted, ownerAccountId: account.id }, select: { id: true } });
+      if (owned) return { ...account, clientId: owned.id };
+    }
+    return account;
+  };
+  const companiesOf = async (account) => {
+    const ids = [account.clientId].filter(Boolean);
+    const rows = await prisma.client.findMany({ where: { OR: [{ id: { in: ids } }, { ownerAccountId: account.id }] }, select: { id: true, name: true, status: true, planName: true }, orderBy: { createdAt: 'asc' } });
+    return rows;
+  };
+  // Alerta de capacidad: uso vs límite del plan → sugiere el plan superior (con diferencia de costo y riesgo). No cobra nada solo.
+  async function capacityAlertFor(c) {
+    if (!c || !(c.capacityLimit > 0)) return null;
+    const pct = Math.round((c.capacityUsage / c.capacityLimit) * 100);
+    if (pct < (c.capacityAlertPct || 80)) return null;
+    const next = await prisma.storefrontPlan.findFirst({ where: { active: true, kind: 'plan', monthlyDop: { gt: c.monthlyFee } }, orderBy: { monthlyDop: 'asc' } }).catch(() => null);
+    return {
+      metric: c.capacityMetric, usage: c.capacityUsage, limit: c.capacityLimit, pct,
+      risk: pct >= 100 ? 'ALTO' : pct >= 90 ? 'MEDIO' : 'BAJO',
+      riskText: pct >= 100 ? 'Capacidad superada: riesgo alto de lentitud o caída del servicio.' : 'Cerca del límite del plan: conviene ampliar antes de alcanzarlo.',
+      suggestedPlan: next ? { code: next.code, name: next.name, monthlyDop: next.monthlyDop, diffDop: round2(next.monthlyDop - c.monthlyFee) } : null,
+      approvedNext: c.nextPlanName ? { name: c.nextPlanName, monthlyDop: c.nextMonthlyFee, from: c.nextPlanFrom } : null
+    };
+  }
 
   // ── Etiquetado automático de mensajes: Lead vs Cliente Oficial + producto ──
   async function messageMeta(clientId) {
@@ -107,7 +137,7 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
       const password = String(req.body.password ?? '');
       const staff = await prisma.user.findUnique({ where: { email } });
       if (staff && (await bcrypt.compare(password, staff.password))) {
-        const token = jwt.sign({ id: staff.id, email: staff.email, name: staff.name, role: staff.role }, JWT_SECRET, { expiresIn: '12h' });
+        const token = jwt.sign({ id: staff.id, email: staff.email, name: staff.name, role: staff.role }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
         return res.json({ ok: true, token, user: { id: staff.id, email: staff.email, name: staff.name, role: staff.role } });
       }
       const account = await prisma.userAccount.findUnique({ where: { email } });
@@ -149,18 +179,18 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
   // ── PORTAL DEL CLIENTE ──
   app.get('/api/portal/me', authPortal, async (req, res) => {
     try {
-      const account = await prisma.userAccount.findUnique({
-        where: { id: req.portalUser.id },
-        include: { client: { include: { subscriptions: true } } }
-      });
+      const account = await portalAccount(req);
       if (!account) return res.status(404).json({ error: 'Cuenta no encontrada' });
-      const client = account.client;
+      const client = account.clientId ? await prisma.client.findUnique({ where: { id: account.clientId }, include: { subscriptions: true } }) : null;
       const official = client && client.status !== 'EN_VALIDACION';
       const messages = client ? await prisma.supportMessage.findMany({ where: { clientId: client.id }, orderBy: { createdAt: 'asc' } }) : [];
       res.json({
         ok: true,
         user: publicAccount(account),
-        client: client && { name: client.name, status: client.status, billingStatus: client.billingStatus, planName: client.planName, monthlyFee: client.monthlyFee, paidThroughMonth: client.paidThroughMonth, balanceDop: client.balanceDop, moraDop: client.moraDop },
+        companies: await companiesOf(account),
+        activeCompanyId: account.clientId,
+        capacityAlert: await capacityAlertFor(client),
+        client: client && { id: client.id, advanceDiscountMonths: client.advanceDiscountMonths, advanceDiscountPct: client.advanceDiscountPct, name: client.name, status: client.status, billingStatus: client.billingStatus, planName: client.planName, monthlyFee: client.monthlyFee, paidThroughMonth: client.paidThroughMonth, balanceDop: client.balanceDop, moraDop: client.moraDop },
         services: client?.subscriptions.length
           ? client.subscriptions.map((s) => ({ name: s.name, status: client.isDown ? 'CAIDA_DETECTADA' : s.status, sla: client.slaPct }))
           : [],
@@ -168,7 +198,7 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
         payments: client ? await prisma.paymentRecord.findMany({ where: { clientId: client.id }, orderBy: { createdAt: 'desc' }, select: { id: true, kind: true, amountDop: true, monthsCovered: true, periodTo: true, reference: true, createdAt: true } }) : [],
         transfers: messages.filter((m) => m.kind === 'TRANSFERENCIA').map((m) => ({ id: m.id, ...parseJson(m.body), status: m.handled ? 'CONFIRMADO' : 'POR_VERIFICAR' })),
         upgrades: messages.filter((m) => m.kind === 'MEJORA').map((m) => ({ id: m.id, target: m.subject.replace('Mejora a ', ''), status: m.handled ? 'ATENDIDA' : 'SOLICITADA' })),
-        messages: messages.filter((m) => ['MENSAJE', 'RECORDATORIO', 'MORA'].includes(m.kind)).map((m) => ({ id: m.id, from: m.direction === 'EWB' ? 'ewb' : 'cliente', subject: m.subject, body: m.body, createdAt: m.createdAt }))
+        messages: messages.filter((m) => ['MENSAJE', 'RECORDATORIO', 'MORA', 'ALERTA'].includes(m.kind)).map((m) => ({ id: m.id, from: m.direction === 'EWB' ? 'ewb' : 'cliente', subject: m.subject, body: m.body, createdAt: m.createdAt }))
       });
     } catch (err) { sendErr(res, err); }
   });
@@ -188,8 +218,11 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
   app.post('/api/portal/upgrades', authPortal, async (req, res) => {
     try {
       const a = await portalAccount(req);
-      const target = ['Growth', 'Enterprise'].includes(req.body.target) ? req.body.target : 'Growth';
-      const m = await addMessage({ clientId: a.clientId, accountId: a.id, direction: 'CLIENTE', kind: 'MEJORA', subject: `Mejora a ${target}`, body: str(req.body.note, 500) || 'Solicitud de mejora de plan.' });
+      const code = str(req.body.targetPlanCode, 60);
+      const plan = code ? await prisma.storefrontPlan.findFirst({ where: { code, active: true } }) : null;
+      const target = plan ? plan.name : (['Growth', 'Enterprise'].includes(req.body.target) ? req.body.target : 'Growth');
+      const body = plan ? JSON.stringify({ planCode: plan.code, planName: plan.name, monthlyDop: plan.monthlyDop, note: str(req.body.note, 300) }) : (str(req.body.note, 500) || 'Solicitud de mejora de plan.');
+      const m = await addMessage({ clientId: a.clientId, accountId: a.id, direction: 'CLIENTE', kind: 'MEJORA', subject: `Mejora a ${target}`, body });
       res.json({ ok: true, upgrade: { id: m.id, target, status: 'SOLICITADA' } });
     } catch (err) { sendErr(res, err); }
   });
@@ -241,7 +274,7 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
         return res.json({ ok: true, messages: rows, mails: rows.map((m) => toMail(m, m.client)), pending: rows.filter((m) => m.direction === 'CLIENTE' && !m.handled).length });
       }
       const a = await portalAccount(req);
-      const rows = a?.clientId ? await prisma.supportMessage.findMany({ where: { clientId: a.clientId, kind: { in: ['MENSAJE', 'RECORDATORIO', 'MORA'] } }, orderBy: { createdAt: 'asc' } }) : [];
+      const rows = a?.clientId ? await prisma.supportMessage.findMany({ where: { clientId: a.clientId, kind: { in: ['MENSAJE', 'RECORDATORIO', 'MORA', 'ALERTA'] } }, orderBy: { createdAt: 'asc' } }) : [];
       res.json({ ok: true, messages: rows });
     } catch (err) { sendErr(res, err); }
   });
@@ -463,8 +496,11 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
         ok: true, month: thisMonth, semaforo: sem,
         billing: { expectedMonthlyDop, collectedDop: monthPayments.reduce((a, p) => a + p.amountDop, 0), pendingDop: Math.round(pendingDop * 100) / 100 },
         provisionDop: { month: Math.round(monthPayments.reduce((a, p) => a + p.provisionDop, 0) * 100) / 100, total: provisionAgg._sum.provisionDop || 0 },
-        pendingMessages: pendingMsgs.map((m) => ({ id: m.id, clientId: m.clientId, client: m.client?.name, tag: m.tag, product: m.product, kind: m.kind, subject: m.subject, body: m.kind === 'TRANSFERENCIA' ? m.body : undefined, createdAt: m.createdAt })),
-        alerts: incidents
+        pendingMessages: pendingMsgs.map((m) => ({ id: m.id, clientId: m.clientId, client: m.client?.name, tag: m.tag, product: m.product, kind: m.kind, subject: m.subject, body: ['TRANSFERENCIA', 'MEJORA'].includes(m.kind) ? m.body : undefined, createdAt: m.createdAt })),
+        alerts: incidents,
+        marginAlerts: clients.filter((c) => c.providerCostDop > 0 && c.monthlyFee > 0 && c.monthlyFee - c.providerCostDop < c.monthlyFee * 0.2).map((c) => ({ clientId: c.id, client: c.name, marginDop: Math.round((c.monthlyFee - c.providerCostDop) * 100) / 100 })),
+        offlineCount: clients.filter((c) => c.systemKeyHash && (!c.lastHeartbeatAt || Date.now() - new Date(c.lastHeartbeatAt).getTime() > 15 * 60 * 1000)).length,
+        capacityAlerts: (await Promise.all(clients.filter((c) => c.capacityLimit > 0).map(async (c) => { const a = await capacityAlertFor(c); return a && { clientId: c.id, client: c.name, pct: a.pct, risk: a.risk, suggestedPlan: a.suggestedPlan }; }))).filter(Boolean)
       });
     } catch (err) { sendErr(res, err); }
   });
@@ -493,6 +529,10 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
         ? `${ev.suspendAfterDays} días de atraso`
         : `${ev.suspendAfterMonths} mes(es) de impago`;
       const data = { billingStatus: ev.state, monthsOverdue: ev.monthsOverdue, balanceDop: ev.balanceDop, moraDop: ev.moraDop };
+      // Cambio de plan aprobado (cliente + admin): entra en el primer ciclo de cobro aún no pagado.
+      if (c.nextPlanName && c.nextMonthlyFee > 0 && c.nextPlanFrom && monthIndex(monthOf(today)) >= monthIndex(c.nextPlanFrom)) {
+        Object.assign(data, { planName: c.nextPlanName, monthlyFee: c.nextMonthlyFee, nextPlanName: null, nextMonthlyFee: null, nextPlanFrom: null });
+      }
       if (ev.state === 'SUSPENDIDO') data.status = 'SUSPENSION';
       const notify = async (kind, subject, body) => {
         if (await prisma.supportMessage.findFirst({ where: { clientId: c.id, kind, subject } })) return false;
@@ -525,6 +565,91 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
     }
     return summary;
   }
+  // ── ADMIN: servicios cloud por cliente/empresa, multi-empresa y aprobación de upgrades ──
+  app.get('/api/admin/cloud', authenticateToken, async (req, res) => {
+    try {
+      const [clients, accounts] = await Promise.all([
+        prisma.client.findMany({ include: { subscriptions: true, ownerAccount: { select: { id: true, email: true, name: true } }, accounts: { select: { id: true, email: true, name: true }, take: 1 } }, orderBy: { createdAt: 'desc' }, take: 300 }),
+        prisma.userAccount.findMany({ select: { id: true, email: true, name: true, company: true }, orderBy: { createdAt: 'desc' }, take: 300 })
+      ]);
+      const out = [];
+      const nowMs = Date.now();
+      for (const { systemKeyHash, ...c } of clients) {
+        let metrics = {};
+        try { metrics = JSON.parse(c.lastMetrics || '{}'); } catch { /* vacío */ }
+        const online = Boolean(c.lastHeartbeatAt && nowMs - new Date(c.lastHeartbeatAt).getTime() < 15 * 60 * 1000);
+        out.push({
+          ...c, owner: c.ownerAccount || c.accounts[0] || null, capacityAlert: await capacityAlertFor(c),
+          hasSystemKey: Boolean(systemKeyHash), metrics, online, marginDop: round2((c.monthlyFee || 0) - (c.providerCostDop || 0)),
+          billingNow: c.paidThroughMonth && c.monthlyFee > 0 ? evaluateBilling(c, new Date()).state : null
+        });
+      }
+      res.json({ ok: true, clients: out, accounts });
+    } catch (err) { sendErr(res, err); }
+  });
+
+  app.put('/api/admin/clients/:id/cloud', authenticateToken, async (req, res) => {
+    try {
+      const b = req.body || {};
+      const data = {};
+      const num = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? n : null; };
+      if (b.planName !== undefined) data.planName = str(b.planName, 80);
+      if (b.planColor !== undefined && ['success', 'primary', 'neutral', 'accent'].includes(b.planColor)) data.planColor = b.planColor;
+      if (b.monthlyFee !== undefined) { const n = num(b.monthlyFee, 0, 1e9); if (n === null) return res.status(400).json({ error: 'Mensualidad inválida.' }); data.monthlyFee = n; }
+      if (b.billingDay !== undefined) { const n = num(b.billingDay, 1, 31); if (n === null) return res.status(400).json({ error: 'Día de corte entre 1 y 31.' }); data.billingDay = Math.floor(n); }
+      if (b.paidThroughMonth !== undefined) { if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(b.paidThroughMonth))) return res.status(400).json({ error: 'paidThroughMonth debe ser YYYY-MM.' }); data.paidThroughMonth = b.paidThroughMonth; }
+      if (b.paymentMethod !== undefined && ['TARJETA', 'TRANSFERENCIA', 'AMBOS'].includes(b.paymentMethod)) data.paymentMethod = b.paymentMethod;
+      if (b.status !== undefined && ['ACTIVO', 'SUSPENSION', 'EN_VALIDACION'].includes(b.status)) data.status = b.status; // SUSPENSION = pausar servicio
+      if (b.advanceDiscountMonths !== undefined) data.advanceDiscountMonths = Math.floor(num(b.advanceDiscountMonths, 0, 24) ?? 0);
+      if (b.advanceDiscountPct !== undefined) data.advanceDiscountPct = num(b.advanceDiscountPct, 0, 100) ?? 0;
+      if (b.capacityMetric !== undefined) data.capacityMetric = str(b.capacityMetric, 60) || 'Usuarios simultáneos';
+      if (b.capacityLimit !== undefined) data.capacityLimit = Math.floor(num(b.capacityLimit, 0, 1e9) ?? 0);
+      if (b.capacityUsage !== undefined) data.capacityUsage = Math.floor(num(b.capacityUsage, 0, 1e9) ?? 0);
+      if (b.capacityAlertPct !== undefined) data.capacityAlertPct = Math.floor(num(b.capacityAlertPct, 1, 100) ?? 80);
+      if (b.storageLimitMb !== undefined) data.storageLimitMb = Math.floor(num(b.storageLimitMb, 0, 1e9) ?? 0);
+      if (b.graceDays !== undefined) data.graceDays = Math.floor(num(b.graceDays, 0, 60) ?? 5);
+      if (b.cloudMode !== undefined && ['MANUAL', 'AUTO'].includes(b.cloudMode)) data.cloudMode = b.cloudMode;
+      if (b.cloudProvider !== undefined) data.cloudProvider = str(b.cloudProvider, 60);
+      if (b.providerCostDop !== undefined) data.providerCostDop = num(b.providerCostDop, 0, 1e9) ?? 0;
+      if (b.providerNotes !== undefined) data.providerNotes = str(b.providerNotes, 400);
+      const services = Array.isArray(b.services) ? b.services.slice(0, 40).map((x) => ({ name: str(x.name, 160), monthlyDop: Math.max(0, Number(x.monthlyDop) || 0), status: ['ACTIVO', 'PAUSADO'].includes(x.status) ? x.status : 'ACTIVO' })).filter((x) => x.name) : null;
+      if (services) data.services = JSON.stringify(services.map((x) => x.name));
+      const ops = [prisma.client.update({ where: { id: req.params.id }, data })];
+      if (services) ops.unshift(prisma.serviceSubscription.deleteMany({ where: { clientId: req.params.id } }), ...services.map((x) => prisma.serviceSubscription.create({ data: { clientId: req.params.id, ...x } })));
+      const results = await prisma.$transaction(ops);
+      const { systemKeyHash, ...safe } = results[results.length - 1];
+      res.json({ ok: true, client: safe });
+    } catch (err) { sendErr(res, err, 400); }
+  });
+
+  // Nueva empresa bajo una cuenta existente (mismo cliente, varias empresas).
+  app.post('/api/admin/accounts/:accountId/companies', authenticateToken, async (req, res) => {
+    try {
+      const name = str(req.body.name, 160);
+      if (!name) return res.status(400).json({ error: 'Nombre de la empresa requerido.' });
+      const account = await prisma.userAccount.findUnique({ where: { id: req.params.accountId } });
+      if (!account) return res.status(404).json({ error: 'Cuenta no encontrada.' });
+      const company = await prisma.client.create({ data: { name, rnc: str(req.body.rnc, 20) || '0-00-00000-0', status: 'EN_VALIDACION', services: '[]', planName: 'Prospecto', planColor: 'neutral', ownerAccountId: account.id } });
+      res.status(201).json({ ok: true, company });
+    } catch (err) { sendErr(res, err, 400); }
+  });
+
+  // Aprobación explícita del admin de un upgrade solicitado por el cliente: aplica en el próximo ciclo.
+  app.post('/api/admin/clients/:id/approve-upgrade', authenticateToken, async (req, res) => {
+    try {
+      const c = await prisma.client.findUnique({ where: { id: req.params.id } });
+      if (!c) return res.status(404).json({ error: 'Cliente no encontrado.' });
+      const planName = str(req.body.planName, 80);
+      const monthlyFee = Number(req.body.monthlyFee);
+      if (!planName || !(monthlyFee > 0)) return res.status(400).json({ error: 'Plan y mensualidad válidos requeridos.' });
+      const from = addMonths(c.paidThroughMonth || addMonths(monthOf(new Date()), -1), 1);
+      const updated = await prisma.client.update({ where: { id: c.id }, data: { nextPlanName: planName, nextMonthlyFee: monthlyFee, nextPlanFrom: from } });
+      if (req.body.messageId) await prisma.supportMessage.updateMany({ where: { id: str(req.body.messageId, 60), clientId: c.id }, data: { handled: true } });
+      await addMessage({ clientId: c.id, direction: 'EWB', kind: 'MENSAJE', subject: 'Upgrade aprobado', body: `Tu cambio a ${planName} (RD$ ${monthlyFee}/mes) quedó aprobado y se aplicará desde el ciclo ${from}.` });
+      res.json({ ok: true, client: updated, appliesFrom: from });
+    } catch (err) { sendErr(res, err, 400); }
+  });
+
   app.post('/api/teseo/run', authenticateToken, async (req, res) => {
     try { res.json({ ok: true, summary: await runTeseoCycle() }); } catch (err) { sendErr(res, err); }
   });
@@ -578,5 +703,5 @@ export function registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRE
     try { res.json({ ok: true, logs: await prisma.backupLog.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }) }); } catch (err) { sendErr(res, err); }
   });
 
-  return { runTeseoCycle, syncBilling, recordPayment, confirmPaymentCore, authPortal, authAny, addMessage, portalAccount, rateLimit, str, sendErr, isEmail };
+  return { capacityAlertFor, runTeseoCycle, syncBilling, recordPayment, confirmPaymentCore, authPortal, authAny, addMessage, portalAccount, rateLimit, str, sendErr, isEmail };
 }

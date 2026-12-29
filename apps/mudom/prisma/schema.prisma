@@ -1,0 +1,69 @@
+// MUDOM — esquema propio (SQLite local). Compatible con PostgreSQL: cambia `provider` y DATABASE_URL.
+generator client {
+  provider = "prisma-client-js"
+  output   = "../server/generated/client" // evita pisar el cliente de Titanium
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Setting {
+  key   String @id
+  value String @default("")
+}
+
+model Template {
+  id        String   @id @default(cuid())
+  title     String
+  body      String   @default("")
+  image     String   @default("") // data URL ya optimizada en el navegador
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Employee {
+  id          String       @id @default(cuid())
+  name        String
+  phone       String       @default("")
+  token       String       @unique
+  active      Boolean      @default(true)
+  assignments Assignment[]
+  createdAt   DateTime     @default(now())
+}
+
+model Service {
+  id           String       @id @default(cuid())
+  number       Int          @unique // correlativo calculado en el servidor
+  status       String       @default("COTIZANDO") // COTIZANDO | COTIZADO | AGENDADO | COMPLETADO
+  clientName   String       @default("")
+  phone        String       @default("")
+  origin       String       @default("")
+  destination  String       @default("")
+  mapLinks     String       @default("[]")
+  date         String       @default("")
+  time         String       @default("")
+  propertyType String       @default("")
+  items        String       @default("[]") // inventario detectado/editado
+  notes        String       @default("")
+  sections     String       @default("[]") // secciones de la cotización
+  totalDop     Float        @default(0)
+  completedAt  DateTime?
+  assignments  Assignment[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Assignment {
+  id            String    @id @default(cuid())
+  serviceId     String
+  service       Service   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  employeeId    String
+  employee      Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeePayDop Float    @default(0)
+  instructions  String    @default("")
+  paid          Boolean   @default(false)
+  paidAt        DateTime?
+  createdAt     DateTime  @default(now())
+}

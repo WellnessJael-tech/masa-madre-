@@ -10,11 +10,12 @@ import { titaniumApi } from '../../services/titaniumApi';
 const EMPTY_PLAN = {
   code: '', name: '', badge: '', popular: false, points: 10, monthlyDop: 6500,
   storageGb: '', concurrentUsers: '', description: '', coversText: '', notCoveredText: '',
-  active: true, sortOrder: 0,
+  active: true, sortOrder: 0, kind: 'plan', priceLabel: '', period: 'mes', conditions: '',
+  category: '', summary: '', longDescription: '', icon: '', color: '',
 };
 
 const DEFAULT_NOTICE_TITLE = 'Meta en Instagram · Sorteo de 4 Cupos Gratuitos';
-const DEFAULT_NOTICE_BODY = 'Si en Instagram superamos los 1,000 seguidores antes de que acabe el mes de enero, sortearé 4 cupos de empresa para un servicio completamente gratuito.';
+const DEFAULT_NOTICE_BODY = 'Si en Instagram superamos los 1,000 seguidores antes de que acabe enero de 2027, sortearemos 4 cupos de empresa para un servicio completamente gratuito.';
 
 const toLines = (arr) => (Array.isArray(arr) ? arr.join('\n') : '');
 const fromLines = (text) => String(text || '').split('\n').map((x) => x.trim()).filter(Boolean);
@@ -55,6 +56,7 @@ export function EwbStorefrontAdmin() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [settings, setSettings] = useState({ displayName: '', contactPhone: '', contactEmail: '', instagramHandle: '', instagramUrl: '' });
 
   const [plans, setPlans] = useState([]);
   const [editingPlanId, setEditingPlanId] = useState(null);
@@ -98,6 +100,15 @@ export function EwbStorefrontAdmin() {
   }, [authToken]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
+  useEffect(() => { titaniumApi.publicStorefrontSettings().then((r) => setSettings((s0) => ({ ...s0, ...(r.settings || {}) }))).catch(() => {}); }, []);
+
+  const handleSaveSettings = async (e) => {
+    e.preventDefault();
+    try { const r = await titaniumApi.saveStorefrontSettings(authToken, settings); setSettings((s0) => ({ ...s0, ...r.settings })); notify('ok', 'Ajustes guardados: el sitio los usará de inmediato.'); } catch (err) { notify('error', err.message); }
+  };
+  const handleImportCatalog = async () => {
+    try { const r = await titaniumApi.importEwbCatalog(authToken); notify('ok', `Importación lista: ${r.created} registro(s) nuevos (no se tocó nada existente).`); loadAll(); } catch (err) { notify('error', err.message); }
+  };
 
   const startEditPlan = (p) => {
     setEditingPlanId(p.id);
@@ -107,6 +118,8 @@ export function EwbStorefrontAdmin() {
       concurrentUsers: p.concurrentUsers || '', description: p.description || p.desc || '',
       coversText: toLines(p.covers), notCoveredText: toLines(p.notCovered),
       active: p.active !== false, sortOrder: p.sortOrder ?? 0,
+      kind: p.kind || 'plan', priceLabel: p.priceLabel || '', period: p.period || 'mes', conditions: p.conditions || '',
+      category: p.category || '', summary: p.summary || '', longDescription: p.longDescription || '', icon: p.icon || '', color: p.color || '',
     });
   };
 
@@ -121,6 +134,8 @@ export function EwbStorefrontAdmin() {
         description: planForm.description, covers: fromLines(planForm.coversText),
         notCovered: fromLines(planForm.notCoveredText), active: planForm.active,
         sortOrder: Number(planForm.sortOrder) || 0,
+        kind: planForm.kind, priceLabel: planForm.priceLabel, period: planForm.period, conditions: planForm.conditions,
+        category: planForm.category, summary: planForm.summary, longDescription: planForm.longDescription, icon: planForm.icon, color: planForm.color,
       };
       if (editingPlanId) {
         await titaniumApi.updateStorefrontPlan(authToken, editingPlanId, payload);
@@ -238,7 +253,8 @@ export function EwbStorefrontAdmin() {
       <div className="flex flex-wrap gap-2">
         {[
           { key: 'campaign', label: 'Campaña, Logos & Aviso IG', icon: Megaphone },
-          { key: 'plans', label: `Planes Públicos (${plans.length})`, icon: Store },
+          { key: 'plans', label: `Catálogo (${plans.length})`, icon: Store },
+          { key: 'config', label: 'Contacto & Ajustes', icon: Store },
         ].map(({ key, label, icon: Icon }) => (
           <button
             key={key}
@@ -427,13 +443,26 @@ export function EwbStorefrontAdmin() {
         </form>
       )}
 
+      {tab === 'config' && (
+        <form onSubmit={handleSaveSettings} className="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4 max-w-2xl">
+          <h2 className="font-bold text-white text-sm border-b border-slate-800 pb-2">Datos de contacto globales</h2>
+          {[['displayName', 'Nombre visible'], ['contactPhone', 'Teléfono / WhatsApp oficial (con código de país)'], ['contactEmail', 'Correo'], ['instagramHandle', 'Instagram (@usuario)'], ['instagramUrl', 'URL de Instagram']].map(([k, label]) => (
+            <label key={k} className="space-y-1 block"><span className="text-slate-400">{label}</span><input value={settings[k] || ''} onChange={(e) => setSettings({ ...settings, [k]: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" /></label>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold">Guardar ajustes</button>
+            <button type="button" onClick={handleImportCatalog} className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold" title="Solo agrega lo que falte; nunca sobrescribe">Importar catálogo EWB faltante</button>
+          </div>
+        </form>
+      )}
+
       {tab === 'plans' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-bold text-slate-200 uppercase tracking-wider text-[11px]">Planes en ewbstorefront.com/planes</h2>
+              <h2 className="font-bold text-slate-200 uppercase tracking-wider text-[11px]">Catálogo en ewbstorefront.com (planes, productos y servicios)</h2>
               <button type="button" onClick={() => { setEditingPlanId(null); setPlanForm(EMPTY_PLAN); }} className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 flex items-center gap-1 hover:border-blue-500">
-                <Plus className="w-3 h-3" /> Nuevo plan
+                <Plus className="w-3 h-3" /> Nuevo
               </button>
             </div>
             {plans.length === 0 && <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-slate-400">No hay planes cargados aún.</div>}
@@ -445,7 +474,7 @@ export function EwbStorefrontAdmin() {
                     {p.popular && <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-[10px] font-bold">Destacado</span>}
                     {!p.active && <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px] font-bold">Oculto</span>}
                   </div>
-                  <div className="font-mono text-emerald-400 font-bold">RD$ {Number(p.monthlyDop).toLocaleString('es-DO')} / mes · {p.points} pts · orden {p.sortOrder}</div>
+                  <div className="font-mono text-emerald-400 font-bold"><span className="mr-2 px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] uppercase">{p.kind || 'plan'}</span>{p.priceLabel || `RD$ ${Number(p.monthlyDop).toLocaleString('es-DO')} / ${p.period || 'mes'}`} · orden {p.sortOrder}</div>
                   <div className="text-[11px] text-slate-400">{p.storageGb} · {p.concurrentUsers}</div>
                 </div>
                 <div className="flex gap-1.5 shrink-0">
@@ -467,7 +496,18 @@ export function EwbStorefrontAdmin() {
               <label className="space-y-1"><span className="text-slate-400">Orden</span><input type="number" value={planForm.sortOrder} onChange={(e) => setPlanForm({ ...planForm, sortOrder: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white font-mono" /></label>
               <label className="space-y-1"><span className="text-slate-400">Almacenamiento / tráfico</span><input value={planForm.storageGb} onChange={(e) => setPlanForm({ ...planForm, storageGb: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" /></label>
               <label className="space-y-1"><span className="text-slate-400">Usuarios simultáneos</span><input value={planForm.concurrentUsers} onChange={(e) => setPlanForm({ ...planForm, concurrentUsers: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" /></label>
+              <label className="space-y-1"><span className="text-slate-400">Tipo</span><select value={planForm.kind} onChange={(e) => setPlanForm({ ...planForm, kind: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white"><option value="plan">Plan (mensualidad)</option><option value="producto">Producto</option><option value="servicio">Servicio</option></select></label>
+              <label className="space-y-1"><span className="text-slate-400">Etiqueta de precio (vacío = mostrar RD$)</span><input value={planForm.priceLabel} onChange={(e) => setPlanForm({ ...planForm, priceLabel: e.target.value })} placeholder="Cotizar plan" className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" /></label>
+              <label className="space-y-1"><span className="text-slate-400">Periodicidad</span><input value={planForm.period} onChange={(e) => setPlanForm({ ...planForm, period: e.target.value })} placeholder="mes / año / único" className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" /></label>
             </div>
+            <label className="space-y-1 block"><span className="text-slate-400">Condiciones visibles al cliente</span><textarea rows={2} value={planForm.conditions} onChange={(e) => setPlanForm({ ...planForm, conditions: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" /></label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="space-y-1"><span className="text-slate-400">Categoría</span><input value={planForm.category} onChange={(e) => setPlanForm({ ...planForm, category: e.target.value })} placeholder="Sistemas a medida" className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" /></label>
+              <label className="space-y-1"><span className="text-slate-400">Ícono</span><select value={planForm.icon} onChange={(e) => setPlanForm({ ...planForm, icon: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white">{['', 'package', 'cpu', 'wrench', 'server', 'shield', 'store', 'cloud', 'layers'].map((i) => <option key={i} value={i}>{i || 'Por defecto'}</option>)}</select></label>
+              <label className="space-y-1"><span className="text-slate-400">Color</span><select value={planForm.color} onChange={(e) => setPlanForm({ ...planForm, color: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white">{['', 'blue', 'emerald', 'slate'].map((i) => <option key={i} value={i}>{i || 'Por defecto'}</option>)}</select></label>
+            </div>
+            <label className="space-y-1 block"><span className="text-slate-400">Resumen de 1 línea (tarjeta del catálogo)</span><input maxLength={160} value={planForm.summary} onChange={(e) => setPlanForm({ ...planForm, summary: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" /></label>
+            <label className="space-y-1 block"><span className="text-slate-400">Descripción completa (página de detalle)</span><textarea rows={4} value={planForm.longDescription} onChange={(e) => setPlanForm({ ...planForm, longDescription: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" /></label>
             <label className="space-y-1 block"><span className="text-slate-400">Descripción corta</span><textarea rows={2} value={planForm.description} onChange={(e) => setPlanForm({ ...planForm, description: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" /></label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="space-y-1 block"><span className="text-slate-400">Incluye (1 por línea)</span><textarea rows={4} value={planForm.coversText} onChange={(e) => setPlanForm({ ...planForm, coversText: e.target.value })} className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-white" /></label>

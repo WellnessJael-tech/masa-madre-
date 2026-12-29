@@ -189,8 +189,14 @@ export function registerQuoteRoutes({ app, prisma, authenticateToken, authPortal
         planColor: ['success', 'primary', 'neutral', 'accent'].includes(req.body.planColor) ? req.body.planColor : 'primary',
         paymentMethod: ['TARJETA', 'TRANSFERENCIA', 'AMBOS'].includes(req.body.paymentMethod) ? req.body.paymentMethod : 'AMBOS'
       };
-      let clientId = account.clientId;
-      if (clientId) await prisma.client.update({ where: { id: clientId }, data: { ...data, name: q.company } });
+      // Multi-empresa: `newCompany` crea otra empresa bajo la misma cuenta; `clientId` apunta a una empresa propia existente.
+      const wantedId = String(req.body.clientId || '');
+      const ownsWanted = wantedId && (wantedId === account.clientId || (await prisma.client.findFirst({ where: { id: wantedId, ownerAccountId: account.id }, select: { id: true } })));
+      let clientId = req.body.newCompany ? null : (ownsWanted ? wantedId : account.clientId);
+      if (req.body.newCompany) {
+        const c = await prisma.client.create({ data: { ...data, name: q.company, rnc: '0-00-00000-0', services: '[]', ownerAccountId: account.id } });
+        clientId = c.id;
+      } else if (clientId) await prisma.client.update({ where: { id: clientId }, data: { ...data, name: q.company } });
       else {
         const c = await prisma.client.create({ data: { ...data, name: q.company, rnc: '0-00-00000-0', services: '[]' } });
         clientId = c.id;

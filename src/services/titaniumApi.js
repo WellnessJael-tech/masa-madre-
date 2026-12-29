@@ -2,8 +2,25 @@
 // En producción (Amplify) define VITE_API_URL con la URL pública del backend, sin "/api" final.
 const API_BASE = `${(import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')}/api`;
 
+// Sesión admin vencida: solo si el token usado ES el token admin guardado (no el del portal de clientes).
+function expireAdminSession(token, status, data) {
+  if (!token || token !== localStorage.getItem('titanium_jwt_token')) return;
+  const expired = status === 401 || (status === 403 && /expirad|inv[aá]lid/i.test(String(data?.error || '')));
+  if (!expired) return;
+  localStorage.removeItem('titanium_jwt_token');
+  localStorage.removeItem('titanium_auth_user');
+  window.dispatchEvent(new CustomEvent('titanium:session-expired', { detail: { code: data?.code || 'TOKEN_INVALID' } }));
+}
+
+// Multi-empresa: el portal envía la empresa elegida (solo con token de cliente; el servidor valida pertenencia).
+function companyHeader(token) {
+  if (!token || token === localStorage.getItem('titanium_jwt_token')) return {};
+  const id = sessionStorage.getItem('ewb_company');
+  return id ? { 'X-Company-Id': id } : {};
+}
+
 async function requestText(path, token) {
-  const res = await fetch(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const res = await fetch(`${API_BASE}${path}`, { headers: token ? { Authorization: `Bearer ${token}`, ...companyHeader(token) } : {} });
   const text = await res.text();
   if (!res.ok) { let m = 'No se pudo completar la solicitud.'; try { m = JSON.parse(text).error || m; } catch { /* html */ } throw new Error(m); }
   return text;
@@ -15,6 +32,7 @@ async function request(path, { method = 'GET', body, token } = {}) {
     headers: {
       ...(body ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...companyHeader(token),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -97,6 +115,12 @@ export const titaniumApi = {
   portalQuotes: (token) => request('/portal/quotes', { token }),
   portalBilling: (token) => request('/portal/billing', { token }),
   portalBillingQuote: (token, months) => request(`/portal/billing/quote?months=${months}`, { token }),
+  portalPayPal: (token, months) => request('/portal/pay/paypal', { method: 'POST', body: { months }, token }),
+  portalPayPalCapture: (token, orderId) => request('/portal/pay/paypal/capture', { method: 'POST', body: { orderId }, token }),
+  adminPaymentMethods: (token) => request('/admin/payment-methods', { token }),
+  createPaymentMethod: (token, data) => request('/admin/payment-methods', { method: 'POST', body: data, token }),
+  updatePaymentMethod: (token, id, data) => request(`/admin/payment-methods/${id}`, { method: 'PUT', body: data, token }),
+  deletePaymentMethod: (token, id) => request(`/admin/payment-methods/${id}`, { method: 'DELETE', token }),
   portalPayCard: (token, months) => request('/portal/pay/card', { method: 'POST', body: { months }, token }),
   portalPayTransfer: (token, data) => request('/portal/pay/transfer', { method: 'POST', body: data, token }),
   portalReceiptHtml: (token, id) => requestText(`/portal/payments/${id}/receipt`, token),
@@ -109,6 +133,17 @@ export const titaniumApi = {
   quoteProposalHtml: (token, id) => requestText(`/quotes/${id}/proposal.html`, token),
   quoteDriveSync: (token, id) => request(`/quotes/${id}/drive-sync`, { method: 'POST', token }),
   quoteAssignPlan: (token, id, data) => request(`/quotes/${id}/assign-plan`, { method: 'POST', body: data, token }),
+
+  publicStorefrontSettings: () => request('/storefront/settings'),
+  saveStorefrontSettings: (token, data) => request('/admin/storefront/settings', { method: 'PUT', body: data, token }),
+  importEwbCatalog: (token) => request('/admin/storefront/import-catalog', { method: 'POST', token }),
+
+  // ── Servicios cloud, multi-empresa y upgrades (admin) ──
+  adminCloud: (token) => request('/admin/cloud', { token }),
+  updateClientCloud: (token, id, data) => request(`/admin/clients/${id}/cloud`, { method: 'PUT', body: data, token }),
+  createCompany: (token, accountId, data) => request(`/admin/accounts/${accountId}/companies`, { method: 'POST', body: data, token }),
+  regenerateSystemKey: (token, id) => request(`/admin/clients/${id}/system-key`, { method: 'POST', token }),
+  approveUpgrade: (token, id, data) => request(`/admin/clients/${id}/approve-upgrade`, { method: 'POST', body: data, token }),
 
   // ── Storefront EWB + Campaña + Cuentas Bancarias (Teseo) ────────────────
   publicStorefrontPlans: () => request('/storefront/plans'),

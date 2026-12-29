@@ -62,6 +62,14 @@ export function EwbLayout({ children }) {
     return () => window.removeEventListener('popstate', syncPath);
   }, []);
 
+  // Cambios del número/ajustes desde Titanium: remonta el contenido para que los botones usen el valor nuevo.
+  const [settingsVersion, setSettingsVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setSettingsVersion((v) => v + 1);
+    window.addEventListener('ewb:settings', bump);
+    return () => window.removeEventListener('ewb:settings', bump);
+  }, []);
+
   const saveCookieChoice = (val) => {
     try { localStorage.setItem('ewb_cookie_consent_v1', val); } catch { /* ignore */ }
     setCookieChoice(val);
@@ -189,7 +197,7 @@ export function EwbLayout({ children }) {
         )}
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main className="flex-1"><React.Fragment key={settingsVersion}>{children}</React.Fragment></main>
 
       <footer className="bg-[#0B132B] text-slate-300 border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">

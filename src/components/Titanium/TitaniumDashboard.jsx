@@ -36,7 +36,7 @@ const MOCK_SERIES = [
 const MOCK_MODULES = [
   { id: 'erp', name: 'Titanium ERP', status: 'ONLINE', uptime: 99.98, icon: <LayoutDashboard size={14} /> },
   { id: 'sentinel', name: 'Sentinel NMS', status: 'ONLINE', uptime: 99.92, icon: <Shield size={14} /> },
-  { id: 'mudon', name: 'MUDON Logística', status: 'DEGRADED', uptime: 97.4, icon: <Truck size={14} /> },
+  { id: 'mudon', name: 'MUDOM Logística', status: 'DEGRADED', uptime: 97.4, icon: <Truck size={14} /> },
   { id: 'masa-madre', name: 'Masa Madre', status: 'ONLINE', uptime: 99.99, icon: <Package size={14} /> },
 ];
 
@@ -50,7 +50,7 @@ const MOCK_ORDERS = [
 
 const MOCK_ALERTS = [
   { id: 'al_1', severity: 'HIGH', module: 'Sentinel', message: 'Pico de intentos de login fallidos detectado', timestamp: new Date().toISOString() },
-  { id: 'al_2', severity: 'MEDIUM', module: 'MUDON', message: 'Chofer #4 sin actualizar estado de ruta', timestamp: new Date().toISOString() },
+  { id: 'al_2', severity: 'MEDIUM', module: 'MUDOM', message: 'Chofer #4 sin actualizar estado de ruta', timestamp: new Date().toISOString() },
   { id: 'al_3', severity: 'CRITICAL', module: 'Sentinel', message: 'Ataque DDoS mitigado en tienda-cliente-01', timestamp: new Date().toISOString() },
 ];
 
@@ -281,7 +281,7 @@ export default function TitaniumDashboard() {
         </section>
 
         <footer className="text-center text-[10px] text-slate-600 pt-4">
-          Titanium ERP v1.0 · Dashboard unificado · Sentinel NMS · MUDON · Masa Madre
+          Titanium ERP v1.0 · Dashboard unificado · Sentinel NMS · MUDOM · Masa Madre
         </footer>
       </div>
     </div>

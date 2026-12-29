@@ -17,6 +17,8 @@ import { addMonths, monthOf } from '../src/utils/teseoEngine.js';
 import { registerPortalRoutes } from './portalRoutes.js';
 import { registerQuoteRoutes } from './quotesRoutes.js';
 import { registerBillingRoutes } from './billingRoutes.js';
+import { registerPayPalRoutes, ensurePaymentMethods } from './paypalRoutes.js';
+import { registerCloudRoutes } from './cloudRoutes.js';
 import { registerStorefrontRoutes, ensureStorefrontSeed } from './storefrontRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -27,7 +29,15 @@ const prisma = new PrismaClient();
 const app = express();
 
 const PORT = process.env.PORT || 4000;
+// JWT_SECRET debe venir del entorno: un valor distinto en cada reinicio invalidaría todas las sesiones.
 const JWT_SECRET = process.env.JWT_SECRET || 'titanium_core_sentinel_jwt_secret_2026';
+if (!process.env.JWT_SECRET) {
+  if (process.env.NODE_ENV === 'production') throw new Error('JWT_SECRET es obligatorio en producción.');
+  console.warn('[auth] JWT_SECRET no definido: usando valor de desarrollo. NO usar en producción.');
+}
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '24h';
+// Clasifica el fallo de jwt.verify → código estable para el frontend.
+const jwtFailure = (err) => (err?.name === 'TokenExpiredError' ? 'TOKEN_EXPIRED' : 'TOKEN_INVALID');
 
 app.use(cors());
 // rawBody solo para el webhook de pagos: la firma se verifica sobre los bytes exactos.
@@ -365,7 +375,8 @@ const owaspShieldMiddleware = (req, res, next) => {
 
   if (['POST', 'PUT', 'PATCH'].includes(req.method) && req.body) {
     const rawString = JSON.stringify(req.body);
-    const threatRegex = /(<script|<\/script|javascript:|onerror=|onload=|\|\||&&|DROP\s+TABLE|UNION\s+SELECT|\/bin\/sh|powershell)/i;
+    // Sin '&&' / '||' / 'powershell': aparecen en textos legítimos (condiciones de planes, URLs con parámetros) y no son vectores contra Prisma.
+    const threatRegex = /(<script|<\/script|javascript:|onerror=|onload=|DROP\s+TABLE|UNION\s+SELECT|\/bin\/sh)/i;
     if (threatRegex.test(rawString)) {
       const soarList = readSoarLog();
       const forensicHash = crypto.createHash('sha256').update(rawString + Date.now()).digest('hex');
@@ -402,9 +413,9 @@ app.use(owaspShieldMiddleware);
 const authenticateToken = (req, res, next) => {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
-  if (!token) return res.status(401).json({ error: 'Token de acceso requerido' });
+  if (!token) return res.status(401).json({ error: 'Token de acceso requerido', code: 'TOKEN_MISSING' });
   jwt.verify(token, JWT_SECRET, (err, user) => {
-    if (err) return res.status(403).json({ error: 'Token inválido o expirado' });
+    if (err) { const code = jwtFailure(err); return res.status(401).json({ error: code === 'TOKEN_EXPIRED' ? 'Sesión expirada' : 'Token inválido', code }); }
     req.user = user;
     next();
   });
@@ -1311,10 +1322,12 @@ app.delete('/api/dba/:model/:id', authenticateToken, requireDbaRole, async (req,
 });
 
 // ==================== 99. PORTAL, LEADS, TESEO, SENTINEL, FORTRESS (ver portalRoutes.js) ====================
-const portal = registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRET });
+const portal = registerPortalRoutes({ app, prisma, authenticateToken, JWT_SECRET, JWT_EXPIRES_IN });
 const { runTeseoCycle } = portal;
 registerQuoteRoutes({ app, prisma, authenticateToken, ...portal });
 registerBillingRoutes({ app, prisma, ...portal });
+registerPayPalRoutes({ app, prisma, authenticateToken, ...portal });
+registerCloudRoutes({ app, prisma, authenticateToken, ...portal });
 registerStorefrontRoutes({ app, prisma, authenticateToken, requireDbaRole });
 
 seedDatabaseIfEmpty()
@@ -1322,6 +1335,7 @@ seedDatabaseIfEmpty()
     app.listen(PORT, () => {
       console.log(`Titanium Core Backend + Prisma PostgreSQL activo en http://localhost:${PORT}`);
       ensureStorefrontSeed(prisma).catch((e) => console.error('[storefront seed]', e.message));
+      ensurePaymentMethods(prisma).catch((e) => console.error('[payment methods]', e.message));
       runTeseoCycle().catch((e) => console.error("[teseo]", e.message));
       setInterval(() => runTeseoCycle().catch((e) => console.error("[teseo]", e.message)), 60 * 60 * 1000);
     });

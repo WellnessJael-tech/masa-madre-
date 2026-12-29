@@ -43,8 +43,30 @@ export function setSiteConfig(patch) {
  * Número del propietario: ÚNICA fuente = variable de entorno VITE_OWNER_WHATSAPP
  * (el backend lee la misma). 10 dígitos se asumen +1 (RD). Sin valor válido devuelve null.
  */
+const API_ROOT = `${(import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')}/api`;
+
+/** Ajustes globales editados en Titanium (teléfono oficial, correo, Instagram). Se cachean y avisan al layout. */
+export function getRemoteSettings() {
+  try { return JSON.parse(localStorage.getItem('ewb_remote_settings') || '{}'); } catch { return {}; }
+}
+export async function loadRemoteSettings() {
+  try {
+    const res = await fetch(`${API_ROOT}/storefront/settings`);
+    const data = await res.json();
+    if (res.ok && data.settings) {
+      const prev = localStorage.getItem('ewb_remote_settings');
+      const next = JSON.stringify(data.settings);
+      if (prev !== next) {
+        localStorage.setItem('ewb_remote_settings', next);
+        window.dispatchEvent(new CustomEvent('ewb:settings'));
+      }
+    }
+  } catch { /* sin red: se usan los últimos valores guardados o el .env */ }
+}
+
 export function getOwnerWhatsAppNumber() {
-  let d = String(import.meta.env.VITE_OWNER_WHATSAPP || '').replace(/\D/g, '');
+  // Prioridad: número editado en Titanium → variable de entorno.
+  let d = String(getRemoteSettings().contactPhone || import.meta.env.VITE_OWNER_WHATSAPP || '').replace(/\D/g, '');
   if (d.length === 10) d = '1' + d;
   return d.length >= 11 && d.length <= 15 ? d : null;
 }

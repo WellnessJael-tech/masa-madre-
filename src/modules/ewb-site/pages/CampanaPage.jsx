@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { SlotLogo } from '../SlotLogo.jsx';
 import { Rocket, Megaphone, ArrowRight, CheckCircle2, ExternalLink, Sparkles } from 'lucide-react';
 import { EwbLayout, EwbLink } from '../EwbLayout.jsx';
 import { getCampaign } from '../state.js';
@@ -13,9 +14,15 @@ const FALLBACK_SLOTS = [
   { label: 'Cupo #6', status: 'Disponible', winnerName: '', note: '', logoUrl: '', open: true, badgeStyle: 'none' },
 ];
 
-function isSafeImgSrc(url) {
-  const s = String(url || '').trim();
-  return /^https?:\/\/\S+$/i.test(s) || /^\/[^\s]*$/.test(s) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(s);
+/** Une defaults con la API ignorando null/""/undefined: un campo vacío no borra el texto por defecto. */
+function mergeNonEmpty(base, incoming) {
+  const out = { ...base };
+  for (const [k, v] of Object.entries(incoming || {})) {
+    if (v === null || v === undefined || v === '') continue;
+    if (Array.isArray(v) && v.length === 0) continue;
+    out[k] = v;
+  }
+  return out;
 }
 
 function slotClasses(slot) {
@@ -32,22 +39,27 @@ function slotClasses(slot) {
   return 'bg-[#0B132B] border-[#0B132B] text-white';
 }
 
+function slots_len(c) {
+  const n = Array.isArray(c.slots) && c.slots.length > 0 ? c.slots.length : (c.totalDirectSlots ?? c.slotsTotal ?? 6);
+  return n;
+}
+
 export function CampanaPage() {
   const localDefault = getCampaign();
   const [campaign, setCampaign] = useState({
     ...localDefault,
-    subtitle: 'Edición Limitada 2026',
+    subtitle: 'Edición Limitada 2027',
     title: 'Campaña Empresas Fundadoras: Desarrollo Base $0 + 50% de Descuento General.',
     description: 'Seleccionamos únicamente 6 empresas fundadoras directas para construir su sistema operativo o plataforma web sin cobrar costo inicial de desarrollo (solo asumes tu plan de operación cloud). Además, todas las demás empresas reciben un 50% de descuento fundador sobre el valor base.',
     slotsSectionTitle: 'Estado en Vivo de los Cupos Directos:',
     giveawayBadge: 'Segunda Fase · Sorteo Oficial',
-    giveawayTitle: '+10 Cupos Adicionales se sortearán en nuestro Megaphone al cerrar los 6 primeros.',
+    giveawayTitle: '+10 cupos adicionales se sortearán al cerrar los 6 primeros.',
     giveawayBody: 'Apenas se completen los 6 cupos directos, anunciaremos el sorteo de 10 cupos extra entre quienes sigan nuestra cuenta oficial y comenten la palabra clave de la campaña.',
     ctaPrimaryLabel: 'Postular y Cotizar',
     ctaSecondaryLabel: 'Agendar Sesión de Evaluación',
     footerNoticeActive: true,
     footerNoticeTitle: 'Meta en Instagram · Sorteo de 4 Cupos Gratuitos',
-    footerNoticeBody: 'Si en Instagram superamos los 1,000 seguidores antes de que acabe el mes de enero, sortearé 4 cupos de empresa para un servicio completamente gratuito.',
+    footerNoticeBody: 'Si en Instagram superamos los 1,000 seguidores antes de que acabe enero de 2027, sortearemos 4 cupos de empresa para un servicio completamente gratuito.',
     instagramHandle: '',
     instagramUrl: '',
     slots: FALLBACK_SLOTS,
@@ -59,11 +71,7 @@ export function CampanaPage() {
       .publicStorefrontCampaign()
       .then((res) => {
         if (alive && res?.campaign) {
-          setCampaign((prev) => ({
-            ...prev,
-            ...res.campaign,
-            slots: Array.isArray(res.campaign.slots) && res.campaign.slots.length > 0 ? res.campaign.slots : prev.slots,
-          }));
+          setCampaign((prev) => mergeNonEmpty(prev, res.campaign));
         }
       })
       .catch(() => {
@@ -72,10 +80,11 @@ export function CampanaPage() {
     return () => { alive = false; };
   }, []);
 
-  const totalSlots = campaign.totalDirectSlots ?? campaign.slotsTotal ?? 6;
-  const remaining = campaign.slotsRemaining ?? 4;
-  const used = Math.max(0, totalSlots - remaining);
-  const slots = campaign.slots || FALLBACK_SLOTS;
+  const totalSlots = slots_len(campaign);
+  const slots = Array.isArray(campaign.slots) && campaign.slots.length > 0 ? campaign.slots : FALLBACK_SLOTS;
+  // Fuente de verdad: los cupos abiertos de la lista (el contador manual puede quedar desfasado).
+  const remaining = slots.filter((s) => s.open).length;
+  const used = Math.max(0, slots.length - remaining);
   const requirements = Array.isArray(campaign.requirements) ? campaign.requirements : [];
 
   if (campaign.active === false) {
@@ -128,11 +137,12 @@ export function CampanaPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {slots.map((slot, idx) => {
                 const winner = slot.winnerName || slot.note || '';
-                const hasLogo = isSafeImgSrc(slot.logoUrl);
+                const winners = String(slot.winnerName || '').split(/[;\n]/).map((w) => w.trim()).filter(Boolean);
+                const hasLogo = Boolean(String(slot.logoUrl || '').trim());
                 return (
                   <div
                     key={idx}
-                    className={`p-3.5 rounded-2xl border text-center flex flex-col items-center justify-between gap-2 min-h-[168px] p-5 ${slotClasses(slot)}`}
+                    className={`rounded-2xl border text-center flex flex-col items-center justify-between gap-2 min-h-[168px] p-5 ${slotClasses(slot)}`}
                   >
                     <div className="space-y-0.5">
                       <div className="text-xs font-black">{slot.label}</div>
@@ -151,15 +161,11 @@ export function CampanaPage() {
                       </div>
                     </div>
 
-                    {hasLogo && (
-                      <div className="w-full h-20 rounded-xl bg-white border border-slate-200/80 p-2.5 flex items-center justify-center shadow-sm">
-                        <img src={slot.logoUrl} alt={winner || slot.label} className="max-h-full max-w-full object-contain" />
-                      </div>
-                    )}
+                    {hasLogo && <SlotLogo src={slot.logoUrl} name={winners[0] || slot.label} slotLabel={slot.label} variant={slot.badgeStyle} />}
 
-                    {winner && (
-                      <div className={`text-xs font-extrabold leading-snug ${slot.open ? 'text-slate-700' : 'text-slate-200'}`}>
-                        {winner}
+                    {(winners.length > 0 || winner) && (
+                      <div className={`text-xs font-extrabold leading-snug space-y-0.5 ${slot.open ? 'text-slate-700' : 'text-slate-100'}`}>
+                        {(winners.length > 0 ? winners : [winner]).map((w) => <div key={w}>{w}</div>)}
                       </div>
                     )}
                     {slot.winnerName && slot.note && (
